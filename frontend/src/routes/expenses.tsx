@@ -76,7 +76,7 @@ function RouteComponent() {
           maxHeight={"0vh"}
           style={{ height: 0 }}
         />
-        {expesenToSplit && <SplitExpense expenseToSplit={expesenToSplit} resetExpenseToSplit={() => setExpenseToSplit(undefined)} />}
+        {expesenToSplit && <SplitExpense key={expesenToSplit.expense_id} expenseToSplit={expesenToSplit} resetExpenseToSplit={() => setExpenseToSplit(undefined)} />}
         {mergingExpenses && <AddNewExpense mergingExpenses={mergingExpenses} resetExpensesToMerge={() => setMerginExpenses(undefined)} />}
 
         <AddMultipleExpenses />

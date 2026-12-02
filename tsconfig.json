@@ -1,5 +1,5 @@
 {
-  "include":["server/**/*","types/**/*","frontend/**/*",],
+  "include":["server/**/*","types/**/*","frontend/**/*", "eslint.config.js",],
   "exclude":["node_modules/**/*","drizzle/**/*"],
   "compilerOptions": {
     // Enable latest features

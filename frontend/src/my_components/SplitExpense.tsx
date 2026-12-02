@@ -1,5 +1,5 @@
 import { Button, Card, Input, InputNumber, Row, Table, Tooltip } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useSplitExpenseMutation } from '../redux/api/expensesApi';
 
 import { faCalculator } from '@fortawesome/free-solid-svg-icons';
@@ -20,7 +20,7 @@ export default function SplitExpense({
     resetExpenseToSplit,
 }:SplitExpensePros) {
     const [splitExpense] = useSplitExpenseMutation()
-    const [newExpenses, setNewExpenses] = useState<ExpenseRow[]>([])
+    const [newExpenses, setNewExpenses] = useState<ExpenseRow[]>(() => [{ ...expenseToSplit, key: 0 }])
 
 
 
@@ -87,9 +87,6 @@ export default function SplitExpense({
         },
     ];
 
-    useEffect(()=>{
-        setNewExpenses([{...expenseToSplit,key:0}])
-    },[expenseToSplit])
     function splitExpenseDiabled() {
         if (total != Number(expenseToSplit.amount)) return `${total} != ${expenseToSplit.amount}`
         return undefined
@@ -98,7 +95,7 @@ export default function SplitExpense({
         await splitExpense({ newExpenses: newExpenses.map(e => ({ ...e, amount: e.amount + "" })), expenseToSplit })
         resetExpenseToSplit()
     }
-    const total = useMemo(() => decimalSum(newExpenses, "amount"), [newExpenses])
+    const total = decimalSum(newExpenses, "amount")
 
     return expenseToSplit && <Card>
 

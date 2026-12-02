@@ -3,7 +3,7 @@ import { db } from "./db/db";
 
 
 import { and, eq, gte, inArray, lte, sql, desc } from "drizzle-orm";
-import type { CreateExpense, Expense, UpdateExpense } from "../../types/expenses";
+import type { CreateExpense, Expense, QueryExpenses, UpdateExpense } from "../../types/expenses";
 import { expenses } from "./db/schema/expenses";
 import { ForbiddenOperationError } from "./models/Errors/ForbiddenOperationError";
 import { IllegalArgumentsError } from "./models/Errors/IllegalArgumentsError";
@@ -14,7 +14,7 @@ import { IllegalOperationError } from "./models/Errors/IllegalOperationError";
 
 
 export async function getExpense(expense_id: number) {
-    let expense = await db.query.expenses.findFirst({
+    const expense = await db.query.expenses.findFirst({
         where: (e, { eq }) => eq(e.expense_id, expense_id),
         with: {
             merged_expenses: true,
@@ -25,15 +25,15 @@ export async function getExpense(expense_id: number) {
     });
     return expense
 }
-export async function getExpenses(query: any): Promise<Expense[]> {
+export async function getExpenses(query: QueryExpenses): Promise<Expense[]> {
     const { month, raw, startDate, endDate, active, name, expense, profit, user_id } = query
     console.log(expense, profit)
-    let userExpenses = await
+    const userExpenses = await
         db.select()
             .from(expenses)
             .where(
                 and(
-                    eq(expenses.user_id, user_id),
+                    user_id ? eq(expenses.user_id, user_id):undefined,
                     startDate ? gte(expenses.date, startDate) : undefined,
                     endDate ? lte(expenses.date, endDate) : undefined,
                     month ? sql`EXTRACT(MONTH FROM ${expenses.date}) = ${month}` : undefined,
@@ -48,12 +48,12 @@ export async function getExpenses(query: any): Promise<Expense[]> {
     return userExpenses
 }
 export async function markExpensesAsMerged(merging_expense_ids: number[], merged_to: number) {
-    let updatedExpenses = await db.update(expenses).set({ merged_to: merged_to, active: false }).where(inArray(expenses.expense_id, merging_expense_ids))
+    const updatedExpenses = await db.update(expenses).set({ merged_to: merged_to, active: false }).where(inArray(expenses.expense_id, merging_expense_ids))
 
     return updatedExpenses
 }
 export async function removeMarkExpensesAsMerged(unmerging_expense_ids: number[]) {
-    let updatedExpenses = await db.update(expenses).set({ merged_to: null, active: true }).where(inArray(expenses.expense_id, unmerging_expense_ids))
+    const updatedExpenses = await db.update(expenses).set({ merged_to: null, active: true }).where(inArray(expenses.expense_id, unmerging_expense_ids))
     console.log(unmerging_expense_ids, updatedExpenses)
     return updatedExpenses
 }
@@ -84,10 +84,10 @@ type AddExpenseResult = (Expense & { error: null }) | (CreateExpense & { expense
 
 export async function addExpenses(Expenses: CreateExpense[]): Promise<AddExpenseResult[]> {
 
-    let newExpenses = await Promise.all(addRepetitionNumberToExpenses(Expenses).map(async expense => {
+    const newExpenses = await Promise.all(addRepetitionNumberToExpenses(Expenses).map(async expense => {
         try {
 
-            let result = (await addExpense({ ...expense, raw: true, active: true }))[0]
+            const result = (await addExpense({ ...expense, raw: true, active: true }))[0]
             return {
                 ...result,
                 error:null
@@ -114,10 +114,10 @@ export async function addExpenses(Expenses: CreateExpense[]): Promise<AddExpense
             }
         }
     }))
-    let createdExpenses = newExpenses.filter(
+    const createdExpenses = newExpenses.filter(
         (expense): expense is Expense & { error: null } => expense.error === null && expense.expense_id !== null
     )
-    let lastExpense = createdExpenses[createdExpenses.length - 1]
+    const lastExpense = createdExpenses[createdExpenses.length - 1]
     if (!lastExpense) return newExpenses
     normalizeTransactionsFrom(lastExpense)
     return newExpenses
@@ -125,14 +125,14 @@ export async function addExpenses(Expenses: CreateExpense[]): Promise<AddExpense
 }
 
 export async function isExpenseMarkedAsSplit(expense: UpdateExpense) {
-    let splitingExpense = await getExpense(expense.expense_id)
+    const splitingExpense = await getExpense(expense.expense_id)
     if (!splitingExpense) throw new NotFoundError()
     if (splitingExpense.was_split) return true
     return false
 }
 
 export async function markExpensesAsSplit(split_expense: UpdateExpense): Promise<Expense> {
-    let updatedExpenses = await db.update(expenses).set({ active: false, was_split: true }).where(eq(expenses.expense_id, split_expense.expense_id)).returning()
+    const updatedExpenses = await db.update(expenses).set({ active: false, was_split: true }).where(eq(expenses.expense_id, split_expense.expense_id)).returning()
     return updatedExpenses[0]
 }
 
@@ -171,13 +171,13 @@ export async function editExpense(Expense: UpdateExpense): Promise<Expense[]> {
     if (Expense.amount == "NaN") throw new IllegalArgumentsError({ argument: "amount" })
 
 
-    let updatedExpense = await db.update(expenses).set(Expense).where(eq(expenses.expense_id, Expense.expense_id)).returning()
+    const updatedExpense = await db.update(expenses).set(Expense).where(eq(expenses.expense_id, Expense.expense_id)).returning()
     return updatedExpense
 }
 export async function addExpense(expense: CreateExpense): Promise<Expense[]> {
     if (expense.amount == "NaN") throw new IllegalArgumentsError({ argument: "amount" })
 
-    let newExpense = await db.insert(expenses).values(expense).returning()
+    const newExpense = await db.insert(expenses).values(expense).returning()
 
     return newExpense
 }
@@ -229,11 +229,11 @@ export async function addMergingExpense(expense: CreateExpense): Promise<Expense
 }
 
 export async function deleteExpense(expense_id: number): Promise<Expense[]> {
-    let expense = await getExpense(expense_id)
+    const expense = await getExpense(expense_id)
     if (!expense) throw new NotFoundError()
     if (expense.raw) throw new ForbiddenOperationError({ argument: "Expense was loaded from file" })
     if (expense?.merged_expenses.length > 0) await removeMarkExpensesAsMerged(expense?.merged_expenses?.map((e: Expense) => e.expense_id))
-    let deletedExpense = await db.delete(expenses).where(eq(expenses.expense_id, expense_id)).returning()
+    const deletedExpense = await db.delete(expenses).where(eq(expenses.expense_id, expense_id)).returning()
     return deletedExpense
 }
 

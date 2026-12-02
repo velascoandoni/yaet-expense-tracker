@@ -21,9 +21,9 @@ export function generateExpenseKeyString(expense:CreateExpense){
 
 
 export function addRepetitionNumberToExpenses(expenses:CreateExpense[]): CreateExpense[]{
-    let expenseKeyStringMap: Record<string, number> = {}
+    const expenseKeyStringMap: Record<string, number> = {}
     return expenses.map(e=>{
-        let expenseKeyString=generateExpenseKeyString(e)
+        const expenseKeyString=generateExpenseKeyString(e)
         let count=expenseKeyStringMap[expenseKeyString]
         if(!count) count=0
         count++
