@@ -1,15 +1,16 @@
 
-import { faChevronRight, faCogs, faList, faMoneyBills, faPieChart, faShekelSign, faUserCircle } from "@fortawesome/free-solid-svg-icons";
+import { faChevronRight, faCogs, faList, faMoneyBills, faShekelSign, faUserCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useNavigate, useLocation } from "@tanstack/react-router";
-import { Button, Divider, Tooltip, Typography } from "antd";
+import { useLocation, useNavigate } from "@tanstack/react-router";
+import { Button, Tooltip, Typography } from "antd";
 import { useState } from "react";
-import CustomCard from "../General/CustomCard";
-import '../../css/verticalMenu.css'
+import { User } from "../../../../types/users";
+import '../../css/verticalMenu.css';
 import { classNameMerger, CLASSNAMES } from "../../utils/CSS_CONSTS";
+import CustomCard from "../General/CustomCard";
 import VerticalMenuItem from "./VerticalMenuItem";
 type VerticalMenuProps = {
-    user: any
+    user: User
 }
 export default function VerticalMenu({
     user

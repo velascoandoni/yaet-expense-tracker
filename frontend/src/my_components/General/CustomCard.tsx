@@ -7,7 +7,7 @@ type CustomCardProps={
     title?: string|ReactNode,
     style? : CSSProperties,
     bodyStyle? : CSSProperties,
-    noPadding?: Boolean,
+    noPadding?: boolean,
     className?: string,
     fontSize?: string
 } & PropsWithChildren

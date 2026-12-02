@@ -1,18 +1,18 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { faCodeFork, faCodeMerge } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button, Input, Radio, Select, Table, Tag, Tooltip } from "antd";
-import {type Dispatch,type Key, type SetStateAction, useMemo, useState, type CSSProperties } from "react";
+import { Button, Input, Radio, Select, Table, TableColumnType, Tag, Tooltip } from "antd";
+import { useMemo, useState, type CSSProperties, type Dispatch, type Key, type SetStateAction } from "react";
 import { useUpdateExpenseMutation } from "../redux/api/expensesApi";
 import { useGetExpenseTypesQuery } from "../redux/api/expenseTypesApi";
 import { isExpense } from "../utils/expenseUtils";
 import ExpandedRowRender from "./ExpandedRowRender";
 import TypeTag from "./TypeTag";
 
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import dayjs from "dayjs";
 import type { Expense, QueryExpenses } from '../../../types/expenses';
 import { debounce, isTruthy } from "../utils/basicUtils";
-import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import type { KeysOfType } from '../utils/typeUtils';
 type Action = {
   onClick: () => void,
@@ -23,7 +23,7 @@ type Actions = (expense: Expense) => Action[]
 type MainTableProps = {
   expenses: Expense[],
   mergingExpenses?: Expense[],
-  setMerginExpenses?: Function,
+  setMerginExpenses?:  Dispatch<SetStateAction<Expense[] | undefined>>,
   editable?: boolean,
   reduced?: boolean,
   selectable?: boolean,
@@ -34,7 +34,6 @@ type MainTableProps = {
   actions?: Actions,
   setQuery?: Dispatch<SetStateAction<QueryExpenses | undefined>>;
 }
-type ExpenseRow = (Expense) & { key: number }
 
 export function MainTable({
   expenses,
@@ -50,21 +49,21 @@ export function MainTable({
   actions,
   setQuery,
 }: MainTableProps) {
-  let user = JSON.parse(localStorage.getItem("user") || "")
+  const user = JSON.parse(localStorage.getItem("user") || "")
 
   const {
     data: types
   } = useGetExpenseTypesQuery(undefined, {})
 
-  const [updateExpenseApi, r] = useUpdateExpenseMutation()
+  const [updateExpenseApi] = useUpdateExpenseMutation()
 
   function updateExpense(expense:Expense) {
     updateExpenseApi({ ...expense, user_id: user?.user_id })
   }
 
 
-  const getColumnSearchProps = (dataIndex:KeysOfType<QueryExpenses,string>) => ({
-    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm }:any) => (
+  const getColumnSearchProps:(dataIndex:KeysOfType<QueryExpenses,string>)=>TableColumnType<Expense> = (dataIndex) => ({
+    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm }) => (
       <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
         <Input
           placeholder={`Search ${dataIndex}`}
@@ -98,8 +97,8 @@ export function MainTable({
 
   });
 
-  const getColumnSearchPropsRadio = (options:KeysOfType<QueryExpenses,boolean>[] = []) => ({
-    filterDropdown: ({ selectedKeys, setSelectedKeys, confirm }:any) => (
+  const getColumnSearchPropsRadio: (options:KeysOfType<QueryExpenses,boolean>[])=>TableColumnType<Expense> = (options=[]) => ({
+    filterDropdown: ({ selectedKeys, setSelectedKeys, confirm }) => (
       <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
         <Radio.Group
           value={selectedKeys[0]}
@@ -146,7 +145,7 @@ export function MainTable({
       dataIndex: "expense_id",
       title: "ID",
       width: "1",
-      render: (expense_id:Expense["expense_id"], { raw, active, split_from, merged_to, was_merged, was_split }:Expense) => {
+      render: (expense_id:Expense["expense_id"], {split_from, merged_to, was_merged, was_split }:Expense) => {
         return <>
           {expense_id}
           {split_from && <Tooltip title={split_from}><FontAwesomeIcon icon={faCodeFork} /></Tooltip>}
@@ -201,7 +200,7 @@ export function MainTable({
       width: "1",
       render: (v:Expense["type_id"], record:Expense) => {
         if (!isExpense(record)) return <></>
-        let type = types?.find(t => t.type_id === v)
+        const type = types?.find(t => t.type_id === v)
 
         if (!editable && type) return <TypeTag type={type} />
         const options = types?.map(t => ({ label: <TypeTag type={t} />, key: t.type_id, value: t.type_id }))
@@ -261,7 +260,7 @@ export function MainTable({
 
 
   const [lastItemIndex, setLastItemIndex] = useState(100)
-  let slicedExpenses = [...expenses.slice(0, lastItemIndex)]
+  const slicedExpenses = [...expenses.slice(0, lastItemIndex)]
 
 
   const increaseLastItemIndex = useMemo(

@@ -11,7 +11,7 @@ import { isSameExpense } from '../utils/expenseUtils';
 
 type SplitExpensePros={
     expenseToSplit:Expense,
-    resetExpenseToSplit:Function
+    resetExpenseToSplit:() => void
 }
 
 type ExpenseRow=(CreateExpense) & { key: number }
@@ -19,7 +19,7 @@ export default function SplitExpense({
     expenseToSplit,
     resetExpenseToSplit,
 }:SplitExpensePros) {
-    const [splitExpense, result] = useSplitExpenseMutation()
+    const [splitExpense] = useSplitExpenseMutation()
     const [newExpenses, setNewExpenses] = useState<ExpenseRow[]>([])
 
 
@@ -95,7 +95,7 @@ export default function SplitExpense({
         return undefined
     }
     async function split(){
-        let data =await splitExpense({ newExpenses: newExpenses.map(e => ({ ...e, amount: e.amount + "" })), expenseToSplit })
+        await splitExpense({ newExpenses: newExpenses.map(e => ({ ...e, amount: e.amount + "" })), expenseToSplit })
         resetExpenseToSplit()
     }
     const total = useMemo(() => decimalSum(newExpenses, "amount"), [newExpenses])

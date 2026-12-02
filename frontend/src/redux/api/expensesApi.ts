@@ -1,7 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import { baseURL } from "../../CONSTS";
 import type { Expense, CreateExpense, ExpenseWithRelations, QueryExpenses } from "../../../../types/expenses"
-import { useDispatch } from 'react-redux';
 import { ActiveQueriesState, clearActiveQuery, setActiveQuery } from '../slices/ActiveQuerySlice';
 import type { User } from '../../../../types/users';
 import { useAppDispatch } from '../hooks';

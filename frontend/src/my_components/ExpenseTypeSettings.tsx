@@ -1,20 +1,14 @@
-import { Button, Card, ColorPicker, Input, Table, Tooltip } from 'antd';
+import { faSave } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Button, ColorPicker, Input, Table, Tooltip } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
+import type { CreateExpenseType, ExpenseType } from '../../../types/types';
 import { useCreateExpenseTypeMutation, useGetExpenseTypesQuery, useUpdateExpenseTypeMutation } from '../redux/api/expenseTypesApi';
 import { isValidString } from '../utils/basicUtils';
-import EmojiChooser from './Controls/EmojiChooser';
-import TypeTag from './TypeTag';
-import CustomCard from './General/CustomCard';
-import type { CreateExpenseType, ExpenseType } from '../../../types/types';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSave } from '@fortawesome/free-solid-svg-icons';
 import { showError } from '../utils/uiUtils';
-export function ExpenseTypeSettings({
-
-}) {
-    const [createExpenseType, result] = useCreateExpenseTypeMutation()
-    const [updateExpenseType, r] = useUpdateExpenseTypeMutation()
-
+import EmojiChooser from './Controls/EmojiChooser';
+import CustomCard from './General/CustomCard';
+import TypeTag from './TypeTag';
     const defaultNewType:CreateExpenseType = { 
         type_id: 0,
         color:undefined,
@@ -22,13 +16,18 @@ export function ExpenseTypeSettings({
         emoji:undefined,
         text_color:undefined        
     }
+export function ExpenseTypeSettings() {
+    const [createExpenseType] = useCreateExpenseTypeMutation()
+    const [updateExpenseType] = useUpdateExpenseTypeMutation()
+
+
     function isNew(type:ExpenseType|CreateExpenseType) {
         return type
     }
 
 
     async function createOrUpdateType(type:ExpenseType) {
-        var newTypeResponse:Awaited<ReturnType<typeof createNewType>> | Awaited<ReturnType<typeof updateType>>;
+        let newTypeResponse:Awaited<ReturnType<typeof createNewType>> | Awaited<ReturnType<typeof updateType>>;
 
         if (isNew(type)) newTypeResponse=await createNewType(type)
         else newTypeResponse=await updateType(type)
@@ -60,7 +59,7 @@ export function ExpenseTypeSettings({
 
 
     function isNewTypeIncomplete() {
-        let testNewType=newType as ExpenseType
+        const testNewType=newType as ExpenseType
         if (!isValidString(testNewType.name)) return "Name required"
         if (!isValidString(testNewType.emoji)) return "Emoji required"
         if (!isValidString(testNewType.color)) return "Color required"
@@ -70,7 +69,7 @@ export function ExpenseTypeSettings({
 
     }
     function isTypeModified(type:ExpenseType){
-        let modifiedType=modifiedTypes.find(t=>t.type_id===type.type_id)
+        const modifiedType=modifiedTypes.find(t=>t.type_id===type.type_id)
         if (!modifiedType) return false
         if( modifiedType.name == type.name &&
             modifiedType.color == type.color &&
@@ -109,7 +108,7 @@ export function ExpenseTypeSettings({
         const {target}=e
         if(isNew(type)){
 
-            var name=(target as HTMLInputElement).value
+            const name=(target as HTMLInputElement).value
             createOrUpdateType({ ...type, name })
         
         }

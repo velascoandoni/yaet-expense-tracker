@@ -4,9 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Divider, Typography } from "antd";
 import { classNameMerger, CLASSNAMES } from "../../utils/CSS_CONSTS";
 
-export default function Navbar({
-
-}) {
+export default function Navbar() {
     const navigate = useNavigate()
     const { Text } = Typography
     const user = JSON.parse(localStorage.getItem("user")||"")

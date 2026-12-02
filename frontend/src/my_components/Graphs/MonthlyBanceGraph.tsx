@@ -1,8 +1,8 @@
+import type { Dispatch, SetStateAction } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
-import { groupExpensesByPayDay } from "../../utils/expenseUtils";
 import type { Expense, QueryExpenses } from "../../../../types/expenses";
 import type { ExpenseType } from "../../../../types/types";
-import type { Dispatch, SetStateAction } from "react";
+import { groupExpensesByPayDay } from "../../utils/expenseUtils";
 type MonthlyBanceGraphProps={
     allExpenses:Expense[],
     query:QueryExpenses,
@@ -12,17 +12,13 @@ type MonthlyBanceGraphProps={
     
 }
 export default function MonthlyBanceGraph({
-    allExpenses,
-    setQuery,
-    query,
-    types,
     expenses,
 }:MonthlyBanceGraphProps) {
 
 
 
 
-    let graphData=groupExpensesByPayDay(expenses)
+    const graphData=groupExpensesByPayDay(expenses)
     return <><BarChart data={graphData} width={1200} height={1000}>
     <CartesianGrid vertical={false} strokeDasharray="3 3" />
     <XAxis

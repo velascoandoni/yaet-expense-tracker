@@ -1,5 +1,5 @@
 import { Button, DatePicker, Row } from "antd";
-import dayjs, { Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { useMemo } from "react";
 import type { Expense, QueryExpenses } from "../../../types/expenses";
@@ -38,7 +38,7 @@ export default function Query({
         if (typeof current === 'number' || typeof current === 'string') {
             return <div className="ant-picker-cell-inner">{current}</div>;
         }
-        let expense = payDays?.find(e => e.date == current.format("YYYY-MM-DD"))
+        const expense = payDays?.find(e => e.date == current.format("YYYY-MM-DD"))
         return (
             <div className="ant-picker-cell-inner" style={expense ? Number(expense.amount) > 1000 ? salaryDayStyle : extraDayStyle : {}}>
                 {current.date()}

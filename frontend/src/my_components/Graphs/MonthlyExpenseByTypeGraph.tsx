@@ -23,7 +23,7 @@ export default function MonthlyExpenseByTypeGraph({
     .sort((a,b)=>a.total-b.total)
   }, [types, expenses])
 
-  let graphData = typesWithCount.map(type => ({ ...type, total: Math.abs(type.total) }))
+  const graphData = typesWithCount.map(type => ({ ...type, total: Math.abs(type.total) }))
   return <div style={{ width: "100%", flex: 1, minHeight: 0, minWidth: 0, display: "flex" }}>
     <ResponsiveContainer width="100%" height="100%" style={{ position: "relative" }}>
     <BarChart data={graphData} 

@@ -1,7 +1,7 @@
 import { Popover } from "antd";
 import EmojiPicker, { Theme, EmojiStyle, Emoji } from "emoji-picker-react";
 type EmojiChooserProps={
-    selectEmoji:Function,
+    selectEmoji:(newEmoji:string)=>void,
     emoji:string
 }
 export default function EmojiChooser({
