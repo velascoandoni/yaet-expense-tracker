@@ -1,16 +1,15 @@
-import { faCog, faRightFromBracket, faUserCircle } from "@fortawesome/free-solid-svg-icons"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { useNavigate } from "@tanstack/react-router"
-import { Divider, Typography } from "antd"
-import { use } from "react"
-import { classNameMerger, CLASSNAMES } from "../utils/CSS_CONSTS"
+import { faCog, faRightFromBracket, faUserCircle } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useNavigate } from "@tanstack/react-router";
+import { Divider, Typography } from "antd";
+import { classNameMerger, CLASSNAMES } from "../../utils/CSS_CONSTS";
 
 export default function Navbar({
 
 }) {
     const navigate = useNavigate()
     const { Text } = Typography
-    const user = JSON.parse(localStorage.getItem("user"))
+    const user = JSON.parse(localStorage.getItem("user")||"")
 
     return <div className='nav-bar'>
         <div style={{ marginLeft: "10px", marginRight: "auto", height: "100%", width: "fit-content", alignContent: "center" }}>

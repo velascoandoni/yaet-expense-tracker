@@ -1,4 +1,4 @@
-import { IconProp } from "@fortawesome/fontawesome-svg-core"
+import type { IconProp } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { useNavigate } from "@tanstack/react-router"
 import { classNameMerger, CLASSNAMES } from "../../utils/CSS_CONSTS"
@@ -22,7 +22,7 @@ export default function VerticalMenuItem({
 }:VerticalMenuItemProps) {
 const { Text } = Typography
     const navigate = useNavigate()
-    function ontabSelected(e) {
+    function ontabSelected(e: React.MouseEvent<HTMLDivElement, MouseEvent>) {
         if(stopPropagation)
             e.stopPropagation()
         navigate({ to: tabKey })

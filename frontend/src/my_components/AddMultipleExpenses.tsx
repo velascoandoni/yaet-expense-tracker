@@ -1,17 +1,17 @@
 import { faArrowUpFromBracket } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Button, Input, notification } from 'antd';
 import type { InputRef } from 'antd';
-import { useReducer, useRef } from 'react';
+import { Button, Input, notification } from 'antd';
+import { type ChangeEvent, useRef } from 'react';
 import { useCreateExpensesMutation } from '../redux/api/expensesApi';
 
 export default function AddMultipleExpenses() {
     const [createExpenses, result2] = useCreateExpensesMutation()
 
 
-    function parseFile(fileString) {
+    function parseFile(fileString:string) {
         const rows = fileString.split("\r\n")
-        const { user_id } = JSON.parse(localStorage?.getItem("user"))
+        const { user_id } = JSON.parse(localStorage?.getItem("user")||"")
 
         return rows.slice(1).map(row => {
             const [_, date, _date, name, amount] = row.split(";")
@@ -27,13 +27,15 @@ export default function AddMultipleExpenses() {
 
     }
 
-    function readFile(e) {
-        const file = e.target.files[0]
+    function readFile(e: ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0]
         if (file) {
             var reader = new FileReader();
             reader.readAsText(file, "UTF-8");
             reader.onload = function (evt) {
-                createExpensesFromFile(evt.currentTarget.result)
+                if (typeof reader.result === 'string') {
+                    createExpensesFromFile(reader.result)
+                }
             }
             reader.onerror = function (evt) {
                 console.log(evt)
@@ -42,7 +44,7 @@ export default function AddMultipleExpenses() {
         }
 
     }
-    async function createExpensesFromFile(file) {
+    async function createExpensesFromFile(file:string) {
         const expenses = parseFile(file)
         const result = await createExpenses(expenses)
         if (!result.data) {
@@ -51,14 +53,15 @@ export default function AddMultipleExpenses() {
             })
         }
         let totalSent = expenses.length
-        const errorMap = {}
+        const errorMap:Record<string,number> = {}
         result.data?.forEach(e => {
             if (!e.error) return;
             let currentErrorCount = errorMap[e.error]
             if (!currentErrorCount) currentErrorCount = 0
             errorMap[e.error] = currentErrorCount + 1
         })
-        let totalErrors = result.data.filter(e => e.error).length
+        let totalErrors = result.data?.filter(e => e.error)?.length
+        if(!totalErrors) totalErrors=0
         if (totalErrors == totalSent) {
             notification.error({
                 message: "No expenses were created because of the following errors: " + Object.keys(errorMap).join(", ")

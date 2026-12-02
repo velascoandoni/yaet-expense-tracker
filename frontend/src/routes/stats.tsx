@@ -9,8 +9,9 @@ export const Route = createFileRoute('/stats')({
 import { useGetExpensesByUserQuery } from '../redux/api/expensesApi'
 import { useGetExpenseTypesQuery } from '../redux/api/expenseTypesApi'
 import { getUser } from '../utils/basicUtils'
+import type { QueryExpenses } from '../../../types/expenses';
 function RouteComponent() {
-  const [query, setQuery] = useState({ active: true })
+  const [query, setQuery] = useState<QueryExpenses | undefined>({ active: true })
   const {
     data: types
   } = useGetExpenseTypesQuery(undefined, {})
@@ -29,13 +30,13 @@ function RouteComponent() {
 
 
   return <div style={{ background: "white", color: "black" }}>
-    <MonthlyBanceGraph 
+    {allExpenses && expenses && types && query && <MonthlyBanceGraph 
       allExpenses={allExpenses}
       expenses={expenses}
       types={types}
       query={query}
       setQuery={setQuery}
-    />
+    />}
   </div>
 
 }

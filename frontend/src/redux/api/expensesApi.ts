@@ -1,14 +1,17 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import { baseURL } from "../../CONSTS";
-import type { Expense, CreateExpense } from "../../../../types/expenses"
+import type { Expense, CreateExpense, ExpenseWithRelations, QueryExpenses } from "../../../../types/expenses"
 import { useDispatch } from 'react-redux';
-import { clearActiveQuery, setActiveQuery } from '../slices/ActiveQuerySlice';
+import { ActiveQueriesState, clearActiveQuery, setActiveQuery } from '../slices/ActiveQuerySlice';
+import type { User } from '../../../../types/users';
+import { useAppDispatch } from '../hooks';
+
 export const expensesApi = createApi({
   reducerPath: 'expensesApi',
   baseQuery: fetchBaseQuery({ baseUrl: `${baseURL}/expenses` }),
   tagTypes: ['Expense'], // Optional: for cache invalidation
   endpoints: (build) => ({
-    getExpensesByUser: build.query<Expense[], any>({
+    getExpensesByUser: build.query<Expense[], QueryExpenses>({
       query: (query) => ({
         url: ``,
         method: "GET",
@@ -25,6 +28,7 @@ export const expensesApi = createApi({
         try {
           await queryFulfilled;
         } catch (error) {
+          if(error instanceof Error) console.error(error.message)
           // Optional: Clear the active query on error if desired
           dispatch(clearActiveQuery({ endpointName: 'getExpensesByUser' }));
         }
@@ -49,7 +53,7 @@ export const expensesApi = createApi({
       invalidatesTags: ['Expense'],
 
     }),
-    updateExpense: build.mutation<Expense, Expense>({
+    updateExpense: build.mutation<Expense & {error:string}, Expense>({
       query: (data) => ({
         url: "",
         method: "PUT",
@@ -59,12 +63,13 @@ export const expensesApi = createApi({
       onQueryStarted: async (updatedExpense, { dispatch, queryFulfilled, getState }) => {
         try {
           // Wait for the API call to complete first
-          const { data: serverUpdatedExpenses } = await queryFulfilled;
-          const serverUpdatedExpense = serverUpdatedExpenses?.[0]
+          const { data: serverUpdatedExpense } = await queryFulfilled;
 
           // Now update the cache with the server response
-          const state = getState();
-          const queries = state.activeQueries['getExpensesByUser'];
+          const state = getState() as unknown as {
+            activeQueries: ActiveQueriesState ;
+          };
+          const queries = state.activeQueries.getExpensesByUser;
 
           if (queries) {
             const patchResult = dispatch(
@@ -92,7 +97,7 @@ export const expensesApi = createApi({
       },
 
     }),
-    createExpenses: build.mutation<Expense[], CreateExpense[]>({
+    createExpenses: build.mutation<(Expense & {error:string})[], CreateExpense[]>({
       query: (data) => ({
         url: "collection",
         method: "POST",
@@ -110,7 +115,7 @@ export const expensesApi = createApi({
       invalidatesTags: ['Expense'],
 
     }),
-    deleteExpense: build.mutation<Boolean, Expense>({
+    deleteExpense: build.mutation<boolean, Expense>({
       query: (data) => ({
         url: `${data.expense_id}`,
         method: "DELETE",
@@ -119,7 +124,7 @@ export const expensesApi = createApi({
       invalidatesTags: ['Expense'],
 
     }),
-    getExpense: build.query<Boolean, Expense>({
+    getExpense: build.query<ExpenseWithRelations | undefined, Expense>({
       query: (data) => ({
         url: `${data.expense_id}`,
         method: "GET",
@@ -148,16 +153,16 @@ export const {
 
 export const useExpenseUpdater = () => {
   const [updateExpenseApi] = useUpdateExpenseMutation();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
-  const updateExpense = async ({ updatedExpense, query, user }) => {
+  const updateExpense = async ({ updatedExpense, query, user }:{updatedExpense:Expense,query:QueryExpenses,user:User}) => {
     // Update cache
     dispatch(
       expensesApi.util.updateQueryData(
         'getExpensesByUser',
         { ...query, user_id: user?.user_id },
         (draft) => {
-          const index = draft.findIndex(exp => exp.id === updatedExpense.id);
+          const index = draft.findIndex(exp => exp.expense_id === updatedExpense.expense_id);
           if (index !== -1) {
             Object.assign(draft[index], updatedExpense);
           }

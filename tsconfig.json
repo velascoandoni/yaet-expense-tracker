@@ -1,6 +1,6 @@
 {
-  "include":["server/**/*","types/**/*"],
-  "exclude":["frontend/**/*","node_modules/**/*","drizzle/**/*"],
+  "include":["server/**/*","types/**/*","frontend/**/*",],
+  "exclude":["node_modules/**/*","drizzle/**/*"],
   "compilerOptions": {
     // Enable latest features
     "lib": ["ESNext", "DOM"],

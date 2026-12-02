@@ -1,9 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { Row, Button } from 'antd';
-import dayjs from 'dayjs';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { Button, Row } from 'antd';
+import dayjs from 'dayjs';
+import type { Dispatch, SetStateAction } from 'react';
+import { useState } from 'react';
+import type { QueryExpenses } from '../../../../types/expenses';
+import { getPayDayIntervals } from '../../utils/expenseUtils';
 
-export default function SimpleCarouselDateSelector ({ payDayIntervals, setQuery, query}) {
+type SimpleCarouselDateSelectorProps = {
+  payDayIntervals: ReturnType<typeof getPayDayIntervals>;
+  setQuery: Dispatch<SetStateAction<QueryExpenses | undefined>>;
+  query: QueryExpenses | undefined;
+};
+
+export default function SimpleCarouselDateSelector ({
+    payDayIntervals, 
+    setQuery, 
+    query
+  }: SimpleCarouselDateSelectorProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const visibleItems = 3;
 
@@ -52,7 +65,7 @@ export default function SimpleCarouselDateSelector ({ payDayIntervals, setQuery,
   };
 
   // Handle direct click on a date button
-  const handleDateSelect = (startDate, endDate, indexInVisible) => {
+  const handleDateSelect = (startDate: string, endDate: string | undefined, indexInVisible: number) => {
     const actualIndex = currentIndex + indexInVisible;
     setQuery(q => ({ ...q, startDate, endDate }));
     
@@ -67,9 +80,6 @@ export default function SimpleCarouselDateSelector ({ payDayIntervals, setQuery,
   if (!payDayIntervals || payDayIntervals.length === 0) {
     return null;
   }
-
-  // Check if selected is in current view
-  const isSelectedInView = selectedIndex >= currentIndex && selectedIndex < currentIndex + visibleItems;
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

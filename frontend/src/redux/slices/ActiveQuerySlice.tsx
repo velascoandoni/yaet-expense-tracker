@@ -1,9 +1,10 @@
 // features/activeQueries/activeQueriesSlice.js
 import { createSlice } from '@reduxjs/toolkit';
+import { QueryExpenses } from '../../../../types/expenses';
 
 const activeQueriesSlice = createSlice({
   name: 'activeQueries',
-  initialState: {},
+  initialState: {} as Record<string, unknown>,
   reducers: {
     setActiveQuery: (state, action) => {
       const { endpointName, queryArgs } = action.payload;
@@ -18,3 +19,5 @@ const activeQueriesSlice = createSlice({
 
 export const { setActiveQuery, clearActiveQuery } = activeQueriesSlice.actions;
 export const {reducer:activeQueriesReducer}=activeQueriesSlice ;
+
+export type ActiveQueriesState = Partial<Record<'getExpensesByUser', QueryExpenses>>;

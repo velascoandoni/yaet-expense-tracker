@@ -1,15 +1,17 @@
+import { Emoji, EmojiStyle } from "emoji-picker-react";
 import { useMemo } from "react";
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, XAxis } from "recharts";
+import type { Expense } from "../../../../types/expenses";
+import type { ExpenseType } from "../../../../types/types";
 import { groupExpensesByType } from "../../utils/expenseUtils";
-import { Emoji, EmojiStyle } from "emoji-picker-react";
-
+type MonthlyExpenseByTypeGraphType={
+  types:ExpenseType[],
+  expenses:Expense[],
+}
 export default function MonthlyExpenseByTypeGraph({
-  allExpenses,
-  setQuery,
-  query,
   types,
   expenses,
-}) {
+}:MonthlyExpenseByTypeGraphType) {
   const typesWithCount = useMemo(() => {
     return groupExpensesByType(expenses, types)
     .map(t => ({ ...t, total: Number(t.total || 0) }))
@@ -30,7 +32,7 @@ export default function MonthlyExpenseByTypeGraph({
         <LabelList
           dataKey="total"
           position="top"
-          formatter={(value) => value === null ? 'N/A' : `${value?.toFixed(2)}€`}
+          formatter={(value) => value === null ? 'N/A' : `${value}€`}
           fill="#ffffff"
           fontSize={12} />
         <LabelList

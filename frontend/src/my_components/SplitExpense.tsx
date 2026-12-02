@@ -5,19 +5,26 @@ import { useSplitExpenseMutation } from '../redux/api/expensesApi';
 import { faCalculator } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Decimal from 'decimal.js';
-import { CreateExpense } from '../../../types/expenses';
+import type { CreateExpense, Expense } from '../../../types/expenses';
 import { decimalSum } from '../utils/basicUtils';
+import { isSameExpense } from '../utils/expenseUtils';
 
+type SplitExpensePros={
+    expenseToSplit:Expense,
+    resetExpenseToSplit:Function
+}
+
+type ExpenseRow=(CreateExpense) & { key: number }
 export default function SplitExpense({
     expenseToSplit,
     resetExpenseToSplit,
-}) {
+}:SplitExpensePros) {
     const [splitExpense, result] = useSplitExpenseMutation()
-    const [newExpenses, setNewExpenses]: [CreateExpense[], Function] = useState([])
+    const [newExpenses, setNewExpenses] = useState<ExpenseRow[]>([])
 
 
 
-    const handleSave = (key, dataIndex, value) => {
+    const handleSave = <K extends keyof ExpenseRow,>(key: number, dataIndex: K, value: ExpenseRow[K]) => {
         const newData = [...newExpenses];
         const target = newData.find(item => item.key === key);
 
@@ -26,9 +33,9 @@ export default function SplitExpense({
             setNewExpenses(newData);
         }
     };
-    function calculateValue(expense) {
+    function calculateValue(expense:ExpenseRow) {
         const sumOfRest = decimalSum(newExpenses.filter(e => e.key != expense.key), "amount")
-        return new Decimal(expenseToSplit.amount).minus(sumOfRest).toNumber()
+        return new Decimal(expenseToSplit.amount).minus(sumOfRest).toString()
 
     }
     const columns = [
@@ -37,8 +44,8 @@ export default function SplitExpense({
             dataIndex: "name",
             title: "GASTO",
             editable: true,
-            render: (text, record) => {
-                if (record.original) return text;
+            render: (text:string, record:ExpenseRow) => {
+                if (isSameExpense(record,expenseToSplit)) return text;
                 return <Input
                     value={text}
                     onChange={(e) => handleSave(record.key, 'name', e.target.value)}
@@ -51,12 +58,12 @@ export default function SplitExpense({
             dataIndex: "amount",
             title: "Amount",
             editable: true,
-            render: (text, record) => {
-                if (record.original) return text;
+            render: (text:string, record:ExpenseRow) => {
+                if (isSameExpense(record,expenseToSplit)) return text;
 
                 return <InputNumber
                     value={text}
-                    onChange={(value) => handleSave(record.key, 'amount', value)}
+                    onChange={(value) => handleSave(record.key, 'amount', value as ExpenseRow['amount'])}
                     placeholder="Enter amount"
                     addonAfter={<FontAwesomeIcon style={{ zIndex: "99", cursor: "pointer" }} onClick={() => handleSave(record.key, 'amount', calculateValue(record))} icon={faCalculator} />}
                     style={{ width: '100%' }}
@@ -68,8 +75,9 @@ export default function SplitExpense({
             dataIndex: "date",
             title: "Date",
             editable: true,
-            render: (text, record) => {
-                if (record.original) return text;
+            render: (text:string, record:ExpenseRow) => {
+                if (isSameExpense(record,expenseToSplit)) return text;
+
                 return <Input
                     type="date"
                     value={text}
@@ -83,7 +91,7 @@ export default function SplitExpense({
         setNewExpenses([{...expenseToSplit,key:0}])
     },[expenseToSplit])
     function splitExpenseDiabled() {
-        if (total != expenseToSplit.amount) return `${total} != ${expenseToSplit.amount}`
+        if (total != Number(expenseToSplit.amount)) return `${total} != ${expenseToSplit.amount}`
         return undefined
     }
     async function split(){
@@ -91,6 +99,7 @@ export default function SplitExpense({
         resetExpenseToSplit()
     }
     const total = useMemo(() => decimalSum(newExpenses, "amount"), [newExpenses])
+
     return expenseToSplit && <Card>
 
         {newExpenses?.length > 0 && <div style={{ maxWidth: "50vw" }}>
@@ -98,7 +107,7 @@ export default function SplitExpense({
                 scroll={{ y: "40vh" }}
                 size='small'
                 pagination={false}
-                dataSource={[...newExpenses, { ...expenseToSplit, key: -1, original: true }]}
+                dataSource={[...newExpenses, { ...expenseToSplit, key: -1 }]}
                 columns={columns}
             />
 

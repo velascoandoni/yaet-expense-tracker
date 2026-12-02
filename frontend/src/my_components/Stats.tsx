@@ -1,21 +1,24 @@
-import { Card, Collapse, Table } from "antd";
+import { Link } from "@tanstack/react-router";
+import { Table } from "antd";
 import Decimal from "decimal.js";
 import { useMemo, useState } from "react";
-import { useGetExpenseTypesQuery } from "../redux/api/expenseTypesApi";
 import { Pie, PieChart } from "recharts";
-import { getUser } from "../utils/basicUtils";
-import { Link, useSearch } from "@tanstack/react-router";
-import TypeTag from "./TypeTag";
+import type { Expense } from "../../../types/expenses";
+import type { ExpenseType } from "../../../types/types";
+import { useGetExpenseTypesQuery } from "../redux/api/expenseTypesApi";
 import { groupExpensesByType } from "../utils/expenseUtils";
+import TypeTag from "./TypeTag";
 
+type StatsType={
+    expenses:Expense[]
+}
 export function Stats({
     expenses
-}) {
+}:StatsType) {
     const {
         data: types
     } = useGetExpenseTypesQuery(undefined, {})
 
-    const user = getUser()
 
 
     const typesWithCount = useMemo(() => {
@@ -27,7 +30,7 @@ export function Stats({
             key: "name",
             dataIndex: "name",
             title: "TYPE",
-            render: (v, type) => {
+            render: (v:string, type:ExpenseType) => {
                 return <TypeTag type={type} />
             }
         },
@@ -39,7 +42,7 @@ export function Stats({
     ]
 
     const [selectedRowKeys, setSelectedRowKeys] = useState(typesWithCount?.map(t => t.type_id))
-    function isSelected(type) {
+    function isSelected(type:ExpenseType) {
         return selectedRowKeys?.includes(type?.type_id)
     }
     {/*  */ }
@@ -54,11 +57,11 @@ export function Stats({
             dataSource={typesWithCount?.filter(t => t.total)}
             rowSelection={{
                 selectedRowKeys,
-                onChange: (newSelectedRowKeys) => setSelectedRowKeys(newSelectedRowKeys)
+                onChange: (newSelectedRowKeys) => setSelectedRowKeys(newSelectedRowKeys.map(v=>Number(v)))
             }}
             summary={(data) => {
                 return <div>TOTAL: {data?.filter(t => t.total && isSelected(t)).reduce((accumulator, currentValue) => {
-                    let sum = accumulator.add(new Decimal(currentValue.total))
+                    const sum = accumulator.add(new Decimal(currentValue.total))
                     return sum
                 }, new Decimal(0)).toNumber()}</div>
             }}

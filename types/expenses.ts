@@ -41,6 +41,9 @@ export const queryExpensesSchema=z.object({
 export type Expense= z.infer<typeof selectExpenseSchema>
 export type CreateExpense= z.infer<typeof insertExpenseSchema>
 export type UpdateExpense= z.infer<typeof updateExpenseSchema>
-
 export type ExpenseWithRelations =
   NonNullable<Awaited<ReturnType<typeof getExpense>>>
+
+
+  
+export type QueryExpenses = Partial<z.infer<typeof queryExpensesSchema>>

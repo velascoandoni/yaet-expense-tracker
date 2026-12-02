@@ -1,7 +1,7 @@
-import Decimal from "decimal.js"
-import type { Expense } from "../../../types/expenses"
-import { ExpenseType } from "../../../types/types"
 import dayjs from "dayjs"
+import Decimal from "decimal.js"
+import type { CreateExpense, Expense } from "../../../types/expenses"
+import type { ExpenseType } from "../../../types/types"
 
 
 
@@ -11,38 +11,55 @@ export function isExpense(e: Expense) {
     return e.expense_id >= 0
 }
 
-export function sumExpenses(expenses: Expense[]): Number {
+export function sumExpenses(expenses: Expense[]): number {
     return expenses?.reduce((partialSum, e) => partialSum.add(new Decimal(e.amount)), new Decimal(0)).toNumber()
 }
 
+export function isSameExpense(exp1:Expense|CreateExpense,exp2:Expense|CreateExpense){
+    if (!("expense_id" in exp1) || !("expense_id" in exp2)) return false
+    return exp1.expense_id===exp2.expense_id
+
+}
 
 
 
 export function groupExpensesByType(expenses: Expense[], types: ExpenseType[] | undefined) {
-    const sumByType = {}
+    const sumByType: Record<number,Decimal> = {}
     expenses?.forEach(e => {
-        let { type_id, amount } = e
+        let { type_id } = e
+        const { amount } = e
+        if(type_id == null || type_id == undefined) type_id=-1
         let currentSumCount = sumByType[type_id]
         if (!currentSumCount) currentSumCount = new Decimal(0)
         sumByType[type_id] = currentSumCount.add(new Decimal(amount))
     })
-    return [...types || [], { type_id: null, name: "NO TYPE" }]?.map(t => ({ ...t, total: sumByType[t.type_id]?.toString() })).sort((a, b) => a.total - b.total)
+    const typesAndEmptyType = [...types || [], { type_id: -1, name: "NO TYPE",color:"white",text_color:"black",emoji:"?" }]
+    const groupedExpenses=typesAndEmptyType?.map(t => { 
+        return { 
+            ...t, 
+            total: Number(sumByType[t.type_id]?.toString()) 
+        }
+    })
+    groupedExpenses.sort((a, b) => a.total - b.total)
+    return groupedExpenses
 }
 
-export function groupExpensesByPayDay(expenses: Expense[], excludeSavings: Boolean) {
-    let payDays = getPayDays(expenses)
-    let sumByMonth = {}
+export function groupExpensesByPayDay(expenses: Expense[]) {
+    const payDays = getPayDays(expenses)
+    const sumByMonth: Record<string, Decimal> = {}
     expenses?.filter(e => e.type_id != 13).forEach((e: Expense) => {
-        let { date, amount } = e
-        let payDay = payDays?.find(payDay => dayjs(payDay.date).isAfter(dayjs(date)))
-        let payDayIndex = (payDay ? dayjs(payDay?.date, "YYYY-MM-DD") : dayjs()).format("MMM YYYY")
+        const { date, amount } = e
+        const payDay = payDays?.find(payDay => dayjs(payDay.date).isAfter(dayjs(date)))
+        const payDayIndex = (payDay ? dayjs(payDay?.date, "YYYY-MM-DD") : dayjs()).format("MMM YYYY")
         let currentSumCount = sumByMonth[payDayIndex]
         if (!currentSumCount) currentSumCount = new Decimal(0)
         sumByMonth[payDayIndex] = currentSumCount.add(new Decimal(amount))
     })
+    console.log(Object.entries(sumByMonth))
     return Object.entries(sumByMonth).map(([month, total]) => ({
         month,
-        total: total.toString()
+        total: total.toString(),
+
     }));
 }
 
@@ -61,7 +78,7 @@ export function getPayDays(expenses: Expense[]) {
 export function getPayDayIntervals(payDays: Expense[]) {
     return [...payDays?.filter(e => isPayDay(e)).map((expense, i) => {
         const nextExpense = payDays?.filter(e => isPayDay(e))?.[i + 1]
-        let endDate = nextExpense?.date ? dayjs(nextExpense?.date).subtract(1, "day").format("YYYY-MM-DD") : undefined
+        const endDate = nextExpense?.date ? dayjs(nextExpense?.date).subtract(1, "day").format("YYYY-MM-DD") : undefined
         return {
             startDate: expense.date,
             endDate: endDate
@@ -70,11 +87,11 @@ export function getPayDayIntervals(payDays: Expense[]) {
 }
 
 
-export function getExpenseBetweenDates(startDate: String, endDate: String, expenses: Expense[]) {
+export function getExpenseBetweenDates(startDate: string|undefined, endDate: string|undefined, expenses: Expense[]|undefined) {
     return expenses?.filter(e => {
-        let expenseDate = dayjs(e.date, "YYYY-MM-DD")
-        let end=endDate?dayjs(endDate, "YYYY-MM-DD"):dayjs()
-        let start= dayjs(startDate, "YYYY-MM-DD")
+        const expenseDate = dayjs(e.date, "YYYY-MM-DD")
+        const end=endDate?dayjs(endDate, "YYYY-MM-DD"):dayjs()
+        const start= dayjs(startDate, "YYYY-MM-DD")
         return expenseDate.isBefore(end) && expenseDate.isAfter(start) || expenseDate.isSame(start) || expenseDate.isSame(end) 
     })||[]
 }

@@ -1,38 +1,33 @@
-import { faChevronLeft, faChevronRight, faCodeFork, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { Row, Typography } from 'antd';
+import { Row } from 'antd';
 import Title from 'antd/es/typography/Title';
 import dayjs from 'dayjs';
 import Decimal from 'decimal.js';
 import { useMemo, useState } from 'react';
+import type { QueryExpenses } from '../../../types/expenses';
 import AddMultipleExpenses from '../my_components/AddMultipleExpenses';
-import AddNewExpense from '../my_components/AddNewExpense';
 import Balance from '../my_components/General/Balance';
 import ContentCard from '../my_components/General/ContentCard';
 import CustomCard from '../my_components/General/CustomCard';
 import MonthlyExpenseByTypeGraph from '../my_components/Graphs/MonthlyExpenseByTypeGraph';
 import { MainTable } from '../my_components/MainTable';
-import Query from '../my_components/Query';
-import SplitExpense from '../my_components/SplitExpense';
-import { Stats } from '../my_components/Stats';
 import { useGetExpensesByUserQuery } from '../redux/api/expensesApi';
 import { useGetExpenseTypesQuery } from '../redux/api/expenseTypesApi';
 import { getUser } from '../utils/basicUtils';
 import { getExpenseBetweenDates, getPayDayIntervals, getPayDays, isPayDay, isSaving, sumExpenses } from '../utils/expenseUtils';
 
-const { Text } = Typography
 export const Route = createFileRoute('/')({
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async () => {
     if (!localStorage.getItem("user")) throw redirect({ to: "/login" })
 
   },
   component: Main,
 })
 
-function Main({
-}: any) {
-  const [query, setQuery] = useState({ active: true })
+function Main() {
+  const [query, setQuery] = useState<QueryExpenses | undefined>({ active: true,raw:false })
   const user = getUser()
   const {
     data: types
@@ -40,13 +35,11 @@ function Main({
   const {
     data: allExpenses,
   } = useGetExpensesByUserQuery({ user_id: user?.user_id, active: true }, { refetchOnMountOrArgChange: true })
-  const {
-    data: expenses,
-  } = useGetExpensesByUserQuery({ ...query, user_id: user?.user_id }, { refetchOnMountOrArgChange: true })
 
 
-  const payDayintervals = useMemo(() => getPayDayIntervals(getPayDays(allExpenses)), [allExpenses])
-  let startDates = payDayintervals.map(p => p.startDate)
+
+  const payDayintervals = useMemo(() => getPayDayIntervals(getPayDays(allExpenses||[])), [allExpenses])
+  const startDates = payDayintervals.map(p => p.startDate)
   const [selectedStartDateIndex, setSelectedStartDateIndex] = useState(0)
   const selectedStartDate = startDates?.[selectedStartDateIndex]
   const isFirst = selectedStartDateIndex == 0
@@ -64,12 +57,12 @@ function Main({
   }
 
   
-  function getMainMonth(selectedMonth){
-    let startDate=dayjs(selectedMonth?.startDate)
-    let endDate=dayjs(selectedMonth?.endDate)
+  function getMainMonth(selectedMonth:{startDate:string,endDate:string|undefined}|undefined){
+    const startDate=dayjs(selectedMonth?.startDate)
+    const endDate=dayjs(selectedMonth?.endDate)
     if(startDate.month()==endDate.month() || startDate.month()+1!=endDate.month()) return startDate
-    let daysOfFirstMonth=startDate.daysInMonth()-Number().valueOf(startDate.format("DD"))
-    let daysOfLastMonth=Number().valueOf(endDate.format("DD"))
+    const daysOfFirstMonth=startDate.daysInMonth()-startDate.date()
+    const daysOfLastMonth=endDate.date()
     if(daysOfFirstMonth>daysOfLastMonth)
       return startDate
     else
@@ -78,12 +71,12 @@ function Main({
 
   const selectedMonthData = useMemo(() => {
 
-    let selectedMonth = payDayintervals.find(d => d.startDate == selectedStartDate)
-    let expensesFromLast = getExpenseBetweenDates(selectedMonth?.startDate, selectedMonth?.endDate, allExpenses)
-    let net = sumExpenses(expensesFromLast)
-    let savings = sumExpenses(expensesFromLast.filter(isSaving)) * (-1)
-    let profit = sumExpenses(expensesFromLast.filter(isPayDay))
-    let expense = sumExpenses(expensesFromLast.filter(e => !isPayDay(e) && !isSaving(e)))
+    const selectedMonth = payDayintervals.find(d => d.startDate == selectedStartDate)
+    const expensesFromLast = getExpenseBetweenDates(selectedMonth?.startDate, selectedMonth?.endDate, allExpenses)
+    const net = sumExpenses(expensesFromLast)
+    const savings = sumExpenses(expensesFromLast.filter(isSaving)) * (-1)
+    const profit = sumExpenses(expensesFromLast.filter(isPayDay))
+    const expense = sumExpenses(expensesFromLast.filter(e => !isPayDay(e) && !isSaving(e)))
     return {
       net,
       savings,
@@ -92,7 +85,7 @@ function Main({
       expenses: expensesFromLast,
       title: getMainMonth(selectedMonth).format("MMM. YYYY")
     }
-  }, [allExpenses, selectedStartDate])
+  }, [allExpenses, selectedStartDate,payDayintervals])
 
 
   const gap = "10px"
@@ -111,7 +104,7 @@ function Main({
             <Balance amount={selectedMonthData.net} />
           </CustomCard>
           <CustomCard  title={"Surplus"} fontSize='30px' bodyStyle={{padding:"16px"}} style={{alignContent: "space-between", display: "flex", flexDirection: "column", gridArea: "1 / 2 / 2 / 3" }}>
-            <Balance amount={(new Decimal(selectedMonthData.net)).add(new Decimal(selectedMonthData.savings)).toString()} />
+            <Balance amount={(new Decimal(selectedMonthData.net)).add(new Decimal(selectedMonthData.savings)).toNumber()} />
           </CustomCard>
 
 
@@ -128,7 +121,7 @@ function Main({
         <div style={{ flexGrow: 90, minHeight: 0, display: "flex" }}>
           <CustomCard title={"Stats"} style={{ height: "100%", width: "100%", display: "flex", flexDirection: "column", minHeight: 0 }} bodyStyle={{ padding: "16px", display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
             <br/>
-            <MonthlyExpenseByTypeGraph  allExpenses={allExpenses} expenses={selectedMonthData?.expenses} types={types} />
+            {types && <MonthlyExpenseByTypeGraph  expenses={selectedMonthData?.expenses||[]} types={types} />}
           </CustomCard>
         </div>
 
@@ -148,7 +141,6 @@ function Main({
             setQuery={setQuery}
             selectable={true}
             maxHeight={"90%"}
-
           />
         </CustomCard>
       </div>
