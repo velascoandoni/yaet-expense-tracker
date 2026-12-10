@@ -1,24 +1,23 @@
-import { NotFoundError } from "./models/Errors/NotFoundError";
-import { IllegalArgumentsError } from "./models/Errors/IllegalArgumentsError";
-import { db } from "./db/db";
-import { users as usersTable } from "./db/schema/users";
+import { CryptoHasher, randomUUIDv7 } from "bun";
 import { eq } from "drizzle-orm";
 import type { CreateUser, PublicUser, User } from "../../types/users";
-import { CryptoHasher, hash, randomUUIDv7 } from "bun";
-import { use } from "react";
+import { db } from "./db/db";
+import { users as usersTable } from "./db/schema/users";
+import { IllegalArgumentsError } from "./models/Errors/IllegalArgumentsError";
+import { NotFoundError } from "./models/Errors/NotFoundError";
 
 
 
 
 export async function getUsers():Promise<PublicUser[]> {
-    let users =await db.select().from(usersTable)
+    const users =await db.select().from(usersTable)
     return users
 }
 export async function getUser(user_id:number):Promise<PublicUser | undefined>{
 
     if(isNaN(user_id)) throw new IllegalArgumentsError({argument:"league_id"})
 
-    let [user] = await db.select().from(usersTable).where(eq(usersTable.user_id,user_id)).limit(1)
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.user_id,user_id)).limit(1)
 
     if(!user) throw new NotFoundError()
 
@@ -29,7 +28,7 @@ export async function getUserByUsername(username:string):Promise<User | undefine
 
     if(!username) throw new IllegalArgumentsError({argument:"username"})
 
-    let [user] = await db.select().from(usersTable).where(eq(usersTable.name,username)).limit(1)
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.name,username)).limit(1)
 
     if(!user) throw new NotFoundError()
 
@@ -43,12 +42,12 @@ export async function login(username:string,userpassword:string):Promise<PublicU
         throw new IllegalArgumentsError({argument:"password"})
 
 
-    let user=await getUserByUsername(username)
+    const user=await getUserByUsername(username)
     if(!user) 
         throw new NotFoundError()
-    let {admin,name,password,salt,user_id}=user
+    const {admin,name,password,salt,user_id}=user
 
-    let passwordHash=CryptoHasher.hash("sha256",userpassword+salt)
+    const passwordHash=CryptoHasher.hash("sha256",userpassword+salt)
     
     if(passwordHash.toBase64()!=password)   
         throw new NotFoundError()
@@ -61,7 +60,7 @@ export async function addUser(user:CreateUser):Promise<User | undefined>{
     if(!user?.name) 
         throw new IllegalArgumentsError({argument:"name"})
 
-    let [newLeague]=await db.insert(usersTable).values(user).returning()
+    const [newLeague]=await db.insert(usersTable).values(user).returning()
 
     return newLeague
 }
@@ -73,15 +72,15 @@ export async function register(username:string,password:string):Promise<PublicUs
         throw new IllegalArgumentsError({argument:"password"})
 
 
-    let salt=randomUUIDv7()
-    let passwordHash=CryptoHasher.hash("sha256",password+salt)
+    const salt=randomUUIDv7()
+    const passwordHash=CryptoHasher.hash("sha256",password+salt)
     
 
-    let user=await addUser({name: username, password: passwordHash.toBase64(), salt, admin: false})
+    const user=await addUser({name: username, password: passwordHash.toBase64(), salt, admin: false})
     if(!user) 
         throw new NotFoundError()
 
-    let {user_id,admin} = user
+    const {user_id,admin} = user
 
     return {user_id,name:username,admin}
 
@@ -97,7 +96,7 @@ export async function updateUser(user_id:number,user:User):Promise<User | Error>
     if(!user?.name) 
         throw new IllegalArgumentsError({argument:"name"})
 
-    let [updatedLeague]=await db.update(usersTable).set(user).where(eq(usersTable.user_id,user_id)).returning()
+    const [updatedLeague]=await db.update(usersTable).set(user).where(eq(usersTable.user_id,user_id)).returning()
     return updatedLeague
 }
 

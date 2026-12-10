@@ -1,15 +1,17 @@
+import { Emoji, EmojiStyle } from "emoji-picker-react";
 import { useMemo } from "react";
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, XAxis } from "recharts";
+import type { Expense } from "../../../../types/expenses";
+import type { ExpenseType } from "../../../../types/types";
 import { groupExpensesByType } from "../../utils/expenseUtils";
-import { Emoji, EmojiStyle } from "emoji-picker-react";
-
+type MonthlyExpenseByTypeGraphType={
+  types:ExpenseType[],
+  expenses:Expense[],
+}
 export default function MonthlyExpenseByTypeGraph({
-  allExpenses,
-  setQuery,
-  query,
   types,
   expenses,
-}) {
+}:MonthlyExpenseByTypeGraphType) {
   const typesWithCount = useMemo(() => {
     return groupExpensesByType(expenses, types)
     .map(t => ({ ...t, total: Number(t.total || 0) }))
@@ -21,7 +23,7 @@ export default function MonthlyExpenseByTypeGraph({
     .sort((a,b)=>a.total-b.total)
   }, [types, expenses])
 
-  let graphData = typesWithCount.map(type => ({ ...type, total: Math.abs(type.total) }))
+  const graphData = typesWithCount.map(type => ({ ...type, total: Math.abs(type.total) }))
   return <div style={{ width: "100%", flex: 1, minHeight: 0, minWidth: 0, display: "flex" }}>
     <ResponsiveContainer width="100%" height="100%" style={{ position: "relative" }}>
     <BarChart data={graphData} 
@@ -30,7 +32,7 @@ export default function MonthlyExpenseByTypeGraph({
         <LabelList
           dataKey="total"
           position="top"
-          formatter={(value) => value === null ? 'N/A' : `${value?.toFixed(2)}€`}
+          formatter={(value) => value === null ? 'N/A' : `${value}€`}
           fill="#ffffff"
           fontSize={12} />
         <LabelList

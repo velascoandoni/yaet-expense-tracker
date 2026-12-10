@@ -1,24 +1,28 @@
-import { Button, Card, DatePicker, Form, Input, message, Row, Table, Tooltip, Typography } from 'antd';
+import { Button, Card, DatePicker, Form, Input, Table, Tooltip, Typography } from 'antd';
 import { useForm } from 'antd/es/form/Form';
-import dayjs from 'dayjs';
-import Decimal from 'decimal.js';
-import { useEffect, useMemo, useState } from 'react';
-import { useCreateExpenseMutation, useCreateExpensesMutation, useMergeExpensesMutation } from '../redux/api/expensesApi';
-import { sumExpenses } from '../utils/expenseUtils';
+import dayjs, { Dayjs } from 'dayjs';
+import type { ReactNode } from 'react';
+import { useEffect, useMemo } from 'react';
+import type { Expense } from '../../../types/expenses';
+import { useCreateExpenseMutation, useMergeExpensesMutation } from '../redux/api/expensesApi';
 import { CLASSNAMES } from '../utils/CSS_CONSTS';
-
+import { sumExpenses } from '../utils/expenseUtils';
+type AddNewExpenseProps={
+    mergingExpenses:Expense[],
+    resetExpensesToMerge:()=>void
+}
 export default function AddNewExpense({
     mergingExpenses,
     resetExpensesToMerge,
-}) {
+}:AddNewExpenseProps) {
     const { Text } = Typography
     const [form] = useForm()
     const [createExpense] = useCreateExpenseMutation()
     const [mergeExpenses] = useMergeExpensesMutation()
 
-    function onSubmit(values) {
-        const user = JSON.parse(localStorage?.getItem("user"))
-        let newExpense = { ...values, amount: values.amount + "", user_id: user.user_id }
+    function onSubmit(values:Expense) {
+        const user = JSON.parse(localStorage?.getItem("user")||"")
+        const newExpense = { ...values, amount: values.amount + "", user_id: user.user_id }
         if (mergingExpenses.length > 0) return mergeExpenses({ ...newExpense, merging_expense_ids: mergingExpenses?.map(e => e.expense_id) })
         
         createExpense(newExpense)
@@ -34,16 +38,16 @@ export default function AddNewExpense({
         backgroundColor: "red",
         color: "white"
     }
-    function cellRender(current, info) {
+    function cellRender(current:number|string|Dayjs, info: { type: string; originNode: ReactNode }) {
         if (info.type !== 'date') {
             return info.originNode;
         }
         if (typeof current === 'number' || typeof current === 'string') {
             return <div className="ant-picker-cell-inner">{current}</div>;
         }
-        let expense = mergingExpenses?.find(e => e.date == current.format("YYYY-MM-DD"))
+        const expense = mergingExpenses?.find((e:Expense) => e.date == current.format("YYYY-MM-DD"))
         return (
-            <div className="ant-picker-cell-inner" style={expense ? expense.amount > 0 ? paymentDayStyle : debtDayStyle : {}}>
+            <div className="ant-picker-cell-inner" style={expense ? Number(expense.amount) > 0 ? paymentDayStyle : debtDayStyle : {}}>
                 {current.date()}
             </div>
         );
@@ -81,7 +85,7 @@ export default function AddNewExpense({
 
             });
         }
-    }, [total]);
+    }, [total,form,mergingExpenses]);
     useEffect(() => {
         if (mergingExpenses?.length == 1) {
             form.setFieldsValue({
@@ -91,7 +95,7 @@ export default function AddNewExpense({
 
             });
         }
-    }, [mergingExpenses]);
+    }, [mergingExpenses,form,total]);
     function isButtonDisabled(){
         if(!mergingExpenses || mergingExpenses?.length<2) return "Selecciona al menos 2 expenses que mergear"
         return undefined
@@ -104,13 +108,13 @@ export default function AddNewExpense({
                 size='small'
                 className='darkTable'
                 pagination={false}
-                dataSource={[...mergingExpenses||[]]?.sort((a, b) => b?.amount - a?.amount)}
+                dataSource={[...mergingExpenses||[]]?.sort((a, b) => Number(b?.amount) - Number(a?.amount))}
                 columns={columns}
-                summary={(_) => <div>
+                summary={() => <div>
                     <Text className={CLASSNAMES.text} style={{color:"white",fontSize:"2rem"}}>
 
-                    Entradas {"("}{mergingExpenses?.filter(e => e.amount > 0).length}{")"}: {sumExpenses(mergingExpenses?.filter(e => e.amount > 0))} <br />
-                    Salidas: {"("}{mergingExpenses?.filter(e => e.amount < 0).length}{")"}: {sumExpenses(mergingExpenses?.filter(e => e.amount < 0))}
+                    Entradas {"("}{mergingExpenses?.filter((e:Expense) => Number(e.amount) > 0).length}{")"}: {sumExpenses(mergingExpenses?.filter((e:Expense) => Number(e.amount) > 0))} <br />
+                    Salidas: {"("}{mergingExpenses?.filter((e:Expense) => Number(e.amount) < 0).length}{")"}: {sumExpenses(mergingExpenses?.filter((e:Expense) => Number(e.amount) < 0))}
                     </Text>
 
                 </div>}

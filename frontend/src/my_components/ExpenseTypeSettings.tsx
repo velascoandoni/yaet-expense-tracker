@@ -1,40 +1,90 @@
-import { Button, Card, ColorPicker, Input, Table, Tooltip } from 'antd';
-import { useState } from 'react';
+import { faSave } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Button, ColorPicker, Input, Table, Tooltip } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import type { CreateExpenseType, ExpenseType } from '../../../types/types';
 import { useCreateExpenseTypeMutation, useGetExpenseTypesQuery, useUpdateExpenseTypeMutation } from '../redux/api/expenseTypesApi';
 import { isValidString } from '../utils/basicUtils';
+import { showError } from '../utils/uiUtils';
 import EmojiChooser from './Controls/EmojiChooser';
-import TypeTag from './TypeTag';
 import CustomCard from './General/CustomCard';
-export function ExpenseTypeSettings({
+import TypeTag from './TypeTag';
+    const defaultNewType:CreateExpenseType = { 
+        type_id: 0,
+        color:undefined,
+        name:"",
+        emoji:undefined,
+        text_color:undefined        
+    }
+export function ExpenseTypeSettings() {
+    const [createExpenseType] = useCreateExpenseTypeMutation()
+    const [updateExpenseType] = useUpdateExpenseTypeMutation()
 
-}) {
-    const [createExpenseType, result] = useCreateExpenseTypeMutation()
-    const [updateExpenseType, r] = useUpdateExpenseTypeMutation()
 
-    const defaultNewType = { type_id: 0 }
-    function isNew(t) {
-        return t.type_id < 1
+    function isNew(type:ExpenseType|CreateExpenseType) {
+        return type
     }
 
-    function updateType(t) {
-        if (isNew(t)) return setNewType(t)
 
-        updateExpenseType(t)
+    async function createOrUpdateType(type:ExpenseType) {
+        let newTypeResponse:Awaited<ReturnType<typeof createNewType>> | Awaited<ReturnType<typeof updateType>>;
+
+        if (isNew(type)) newTypeResponse=await createNewType(type)
+        else newTypeResponse=await updateType(type)
+    
+        if (newTypeResponse.error) {
+            const errorData = 'data' in newTypeResponse.error ? newTypeResponse.error.data : undefined
+            const errorMessage = errorData && typeof errorData === 'object' && 'message' in errorData && typeof errorData.message === 'string'
+                ? errorData.message
+                : undefined
+            return showError(errorMessage || `Eror ${isNew(type) ? "creating" : "updating"} expense type`)
+        }
+
+        if(newTypeResponse.data){
+            const newType=newTypeResponse.data
+            setModifiedTypes(prev=>{
+                let newTypes=prev.map(t=>type.type_id===t.type_id?newType:t)
+                newTypes=[...newTypes,defaultNewType]
+                return newTypes
+            })
+        }
 
     }
-    function createNewType() {
-        createExpenseType(newType)
-        setNewType(defaultNewType)
+    async function createNewType(t:ExpenseType) {
+        return await createExpenseType(t)
+    }
+    async function updateType(t:ExpenseType) {
+        return await updateExpenseType(t)
     }
 
 
     function isNewTypeIncomplete() {
-        if (!isValidString(newType.name)) return "Name required"
-        if (!isValidString(newType.emoji)) return "Emoji required"
-        if (!isValidString(newType.color)) return "Color required"
-        if (!isValidString(newType.text_color)) return "Text color required"
+        const testNewType=newType as ExpenseType
+        if (!isValidString(testNewType.name)) return "Name required"
+        if (!isValidString(testNewType.emoji)) return "Emoji required"
+        if (!isValidString(testNewType.color)) return "Color required"
+        if (!isValidString(testNewType.text_color)) return "Text color required"
 
         return false
+
+    }
+    function isTypeModified(type:ExpenseType){
+        const modifiedType=modifiedTypes.find(t=>t.type_id===type.type_id)
+        if (!modifiedType) return false
+        if( modifiedType.name == type.name &&
+            modifiedType.color == type.color &&
+            modifiedType.emoji == type.emoji &&
+            modifiedType.text_color == type.text_color
+        )
+            return "Not modified"
+
+        return false
+    }
+    function isTypeBtnDisabled(type:ExpenseType) {
+        if(isNew(type))
+            return isNewTypeIncomplete()
+        else
+            return isTypeModified(type)
 
     }
 
@@ -44,9 +94,25 @@ export function ExpenseTypeSettings({
 
     const {
         data: types
-    } = useGetExpenseTypesQuery()
+    } = useGetExpenseTypesQuery(undefined)
 
-    const [newType, setNewType] = useState(defaultNewType)
+    const [modifiedTypes, setModifiedTypes] = useState<(ExpenseType|CreateExpenseType)[]>([])
+
+    const newType=useMemo(()=>{
+        return modifiedTypes.find(t=>isNew(t))
+    },[modifiedTypes])
+    useEffect(()=>{
+        setModifiedTypes([...types||[],defaultNewType])
+    },[types])
+    function updateNameOnInput(e:React.FormEvent<HTMLInputElement>,type:ExpenseType){
+        const {target}=e
+        if(isNew(type)){
+
+            const name=(target as HTMLInputElement).value
+            createOrUpdateType({ ...type, name })
+        
+        }
+    }
     const columns = [
         {
             key: "type_id",
@@ -59,16 +125,16 @@ export function ExpenseTypeSettings({
             dataIndex: "emoji",
             width:1,
             title: "EMOJI",
-            render: (v, type) => {
-                return <EmojiChooser  emoji={type.emoji} selectEmoji={(newEmoji: string) => updateType({ ...type, emoji: newEmoji })} />
+            render: (v:ExpenseType["emoji"], type:ExpenseType)  => {
+                return <EmojiChooser  emoji={type?.emoji} selectEmoji={(newEmoji: string) => createOrUpdateType({ ...type, emoji: newEmoji })} />
             }
         },
         {
             key: "name",
             dataIndex: "name",
             title: "TIPO",
-            render: (v, type) => {
-                return <Input defaultValue={v} onKeyDown={(e) => e.key == "Enter" || isNew(type) ? updateType({ ...type, name: e.target.value }) : ""} />
+            render: (v:ExpenseType["name"], type:ExpenseType) => {
+                return <Input defaultValue={v} onInput={e=>updateNameOnInput(e,type)} onKeyDown={({key,target})=>key=="Enter"? createOrUpdateType({ ...type,name:(target as HTMLInputElement).value}):""}/>
             }
         },
         {
@@ -76,8 +142,8 @@ export function ExpenseTypeSettings({
             dataIndex: "color",
             title: "COLOR",
             width:1,
-            render: (v, type) => {
-                return <ColorPicker style={{width:"7em",justifyContent:"left"}} defaultValue={v} onChangeComplete={newColor => updateType({ ...type, color: newColor.toHexString() })} showText defaultFormat='hex' />
+            render: (v:ExpenseType["color"], type:ExpenseType)  => {
+                return <ColorPicker style={{width:"7em",justifyContent:"left"}} defaultValue={v} onChangeComplete={newColor => createOrUpdateType({ ...type, color: newColor.toHexString() })} showText defaultFormat='hex' />
            
             }
         },
@@ -86,8 +152,8 @@ export function ExpenseTypeSettings({
             dataIndex: "text_color",
             title: "COLOR TEXTO",
             width:1,
-            render: (v, type) => {
-                return <ColorPicker style={{width:"7em",justifyContent:"left"}} defaultValue={v} onChangeComplete={newColor => updateType({ ...type, text_color: newColor.toHexString() })} showText defaultFormat='hex' />
+            render: (v:ExpenseType["text_color"], type:ExpenseType)  => {
+                return <ColorPicker style={{width:"7em",justifyContent:"left"}} defaultValue={v} onChangeComplete={newColor => createOrUpdateType({ ...type, text_color: newColor.toHexString() })} showText defaultFormat='hex' />
             }
         },
         {
@@ -95,16 +161,22 @@ export function ExpenseTypeSettings({
             dataIndex: "text_color",
             title: "PREVIEW",
             width:40,
-            render: (v, type) => {
+            render: (v:ExpenseType["text_color"], type:ExpenseType) => {
+                return <TypeTag type={type} />
+            }
+        },
+        {
+            key: "type_id",
+            dataIndex: "type_id",
+            title: "ACT:",
+            width:40,
+            render: (v:ExpenseType["text_color"], type:ExpenseType) => {
                 return <>
-                    <TypeTag type={type} />
-                    {isNew(type) && <>
-                        <Tooltip title={isNewTypeIncomplete()}>
-                            <Button type="primary" name='ADD' disabled={!!isNewTypeIncomplete()} onClick={() => createNewType()}> ADD</Button>
+                        <Tooltip title={isTypeBtnDisabled(type)}>
+                            <Button type="primary" disabled={!!isTypeBtnDisabled(type)} onClick={() => createOrUpdateType(type)}><FontAwesomeIcon icon={faSave}/></Button>
                         </Tooltip>
                     </>
-                    }
-                </>
+                
             }
         },
     ]
@@ -114,7 +186,7 @@ export function ExpenseTypeSettings({
         <div className={`custom-table-container sticky-headers`} style={{ maxHeight: "100%" }}
         >
             <Table
-                dataSource={[...types_sorted, newType]}
+                dataSource={[...types_sorted, newType as ExpenseType]}
                 rowKey={"type_id"}
                 className='darkTable'
                 size='small'

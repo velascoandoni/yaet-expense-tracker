@@ -1,17 +1,21 @@
 import { Button, DatePicker, Row } from "antd";
-import { useForm } from "antd/es/form/Form";
 import dayjs from "dayjs";
+import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { useMemo } from "react";
+import type { Expense, QueryExpenses } from "../../../types/expenses";
 import { getPayDayIntervals, getPayDays } from "../utils/expenseUtils";
+
+type QueryProps = {
+    query: QueryExpenses;
+    setQuery: Dispatch<SetStateAction<QueryExpenses | undefined>>;
+    allExpenses?: Expense[];
+};
 
 export default function Query({
     query,
     setQuery,
-    expenses,
     allExpenses
-}) {
-
-    const [form] = useForm()
+}: QueryProps) {
 
     const salaryDayStyle = {
         backgroundColor: "green",
@@ -21,32 +25,34 @@ export default function Query({
         backgroundColor: "yellowgreen"
     }
     const payDays = useMemo(() => {
-        return getPayDays(allExpenses)
+        return getPayDays(allExpenses||[])
     }, [allExpenses])
 
     const payDayInrtervals = useMemo(() => {
         return getPayDayIntervals(payDays).slice(0, 5)
     }, [payDays])
-    function cellRender(current, info) {
+    const cellRender: NonNullable<ComponentProps<typeof DatePicker.RangePicker>["cellRender"]> = (current, info) => {
         if (info.type !== 'date') {
             return info.originNode;
         }
         if (typeof current === 'number' || typeof current === 'string') {
             return <div className="ant-picker-cell-inner">{current}</div>;
         }
-        let expense = payDays?.find(e => e.date == current.format("YYYY-MM-DD"))
+        const expense = payDays?.find(e => e.date == current.format("YYYY-MM-DD"))
         return (
-            <div className="ant-picker-cell-inner" style={expense ? expense.amount > 1000 ? salaryDayStyle : extraDayStyle : {}}>
+            <div className="ant-picker-cell-inner" style={expense ? Number(expense.amount) > 1000 ? salaryDayStyle : extraDayStyle : {}}>
                 {current.date()}
             </div>
         );
     };
-    function onSelectDate(dates) {
+    const onSelectDate: NonNullable<ComponentProps<typeof DatePicker.RangePicker>["onChange"]> = (dates) => {
         let startDate = undefined
         let endDate = undefined
-        if (dates) {
-            startDate = dates[0].format("YYYY-MM-DD")
-            endDate = dates[1].format("YYYY-MM-DD")
+        if (dates?.[0]) {
+            startDate = dates?.[0].format("YYYY-MM-DD")
+        }
+        if (dates?.[1]) {
+            endDate = dates?.[1].format("YYYY-MM-DD")
         }
         setQuery(q => ({ ...q, startDate, endDate }))
     }
