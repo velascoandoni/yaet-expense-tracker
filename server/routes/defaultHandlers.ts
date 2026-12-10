@@ -29,25 +29,10 @@ export function handleError(e:Error, c: Context<BlankEnv, "/", BlankInput>) {
     return internalServerError(c)
 };
 
-export async function defaultHandler(c:ContextType,service:(params:unknown,body:unknown)=> Record<string, unknown>) {
-    let body
-    let params
-    try {
-        body = await c.req.json();
-      } catch(e){
-        console.log((e as Error).message)
-    }
-    try {
-        params = await c.req.param()
-      } catch(e){
-
-        console.log((e as Error).message)
-    }
-
+export async function defaultHandler(c:ContextType,service:()=> Promise<Record<string, unknown>|Record<string, unknown>[]|undefined>) {
     try{
 
-        const result = await service(params,body);
-
+        const result = await service();
         return c.json(result)
     }
    catch (e:unknown){

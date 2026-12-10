@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { Button, Tooltip, Typography } from "antd";
 import { useState } from "react";
-import { User } from "../../../../types/users";
+import type { User } from "../../../../types/users";
 import '../../css/verticalMenu.css';
 import { classNameMerger, CLASSNAMES } from "../../utils/CSS_CONSTS";
 import CustomCard from "../General/CustomCard";

@@ -1,6 +1,6 @@
 // features/activeQueries/activeQueriesSlice.js
 import { createSlice } from '@reduxjs/toolkit';
-import { QueryExpenses } from '../../../../types/expenses';
+import type { QueryExpenses } from '../../../../types/expenses';
 
 const activeQueriesSlice = createSlice({
   name: 'activeQueries',

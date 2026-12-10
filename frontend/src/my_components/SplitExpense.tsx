@@ -20,7 +20,7 @@ export default function SplitExpense({
     resetExpenseToSplit,
 }:SplitExpensePros) {
     const [splitExpense] = useSplitExpenseMutation()
-    const [newExpenses, setNewExpenses] = useState<ExpenseRow[]>(() => [{ ...expenseToSplit, key: 0 }])
+    const [newExpenses, setNewExpenses] = useState<ExpenseRow[]>(() => [{ ...expenseToSplit, key: 0,expense_id:null }])
 
 
 
@@ -37,6 +37,10 @@ export default function SplitExpense({
         const sumOfRest = decimalSum(newExpenses.filter(e => e.key != expense.key), "amount")
         return new Decimal(expenseToSplit.amount).minus(sumOfRest).toString()
 
+    }
+
+    function addNewExpense(){
+        setNewExpenses(expenses => [...expenses, { ...expenseToSplit, key: expenses.length,expense_id:null}])
     }
     const columns = [
         {
@@ -99,18 +103,28 @@ export default function SplitExpense({
 
     return expenseToSplit && <Card>
 
-        {newExpenses?.length > 0 && <div style={{ maxWidth: "50vw" }}>
+        {newExpenses?.length > 0 && <div style={{ maxWidth: "50vw"}}>
+            <Table
+                scroll={{ y: "40vh" }}
+                style={{marginBottom:"10px"}}
+                size='small'
+                pagination={false}
+                dataSource={[ { ...expenseToSplit, key: -1 }]}
+                columns={columns}
+                rowClassName={(record) => isSameExpense(record, expenseToSplit) ? "bg-gray-200" : ""}
+            />
             <Table
                 scroll={{ y: "40vh" }}
                 size='small'
+                showHeader={false}
                 pagination={false}
-                dataSource={[...newExpenses, { ...expenseToSplit, key: -1 }]}
+                dataSource={[...newExpenses]}
                 columns={columns}
             />
 
         </div>}
         <Row>
-            <Button type='dashed' onClick={() => setNewExpenses(expenses => [...expenses, { ...expenseToSplit, key: expenses.length }])}>ADD NEW EXPENSE </Button>
+            <Button type='dashed' onClick={()=>addNewExpense()}>ADD NEW EXPENSE </Button>
 
                 <Button type='default'  onClick={() => resetExpenseToSplit()}>CANCEL SPLIT</Button>
 

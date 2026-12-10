@@ -1,7 +1,7 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { faCodeFork, faCodeMerge } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button, Input, Radio, Select, Table, TableColumnType, Tag, Tooltip } from "antd";
+import { Button, Input, Radio, Select, Table, type TableColumnType, Tag, Tooltip } from "antd";
 import { useMemo, useState, type CSSProperties, type Dispatch, type Key, type SetStateAction } from "react";
 import { useUpdateExpenseMutation } from "../redux/api/expensesApi";
 import { useGetExpenseTypesQuery } from "../redux/api/expenseTypesApi";
