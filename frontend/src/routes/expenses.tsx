@@ -1,39 +1,33 @@
-import { faCodeFork, faTrash } from '@fortawesome/free-solid-svg-icons'
-import { createFileRoute } from '@tanstack/react-router'
-import { Button } from 'antd'
-import { useState } from 'react'
-import AddMultipleExpenses from '../my_components/AddMultipleExpenses'
-import AddNewExpense from '../my_components/AddNewExpense'
-import ContentCard from '../my_components/General/ContentCard'
-import CustomCard from '../my_components/General/CustomCard'
-import { MainTable } from '../my_components/MainTable'
-import SplitExpense from '../my_components/SplitExpense'
-import { useDeleteExpenseMutation, useGetExpensesByUserQuery } from '../redux/api/expensesApi'
-import { useGetExpenseTypesQuery } from '../redux/api/expenseTypesApi'
-import { getUser } from '../utils/basicUtils'
+import { faCodeFork, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { createFileRoute } from '@tanstack/react-router';
+import { useState } from 'react';
+import type { Expense, QueryExpenses } from '../../../types/expenses';
+import AddMultipleExpenses from '../my_components/AddMultipleExpenses';
+import AddNewExpense from '../my_components/AddNewExpense';
+import ContentCard from '../my_components/General/ContentCard';
+import CustomCard from '../my_components/General/CustomCard';
+import { MainTable } from '../my_components/MainTable';
+import SplitExpense from '../my_components/SplitExpense';
+import { useDeleteExpenseMutation, useGetExpensesByUserQuery } from '../redux/api/expensesApi';
+import { getUser, isTruthy } from '../utils/basicUtils';
 
 export const Route = createFileRoute('/expenses')({
   component: RouteComponent,
 })
 
 function RouteComponent() {
-  const [query, setQuery] = useState({ active: true })
+  const [query, setQuery] = useState<QueryExpenses | undefined>({ active: true,raw:false })
   const user = getUser()
-  const {
-    data: types
-  } = useGetExpenseTypesQuery(undefined, {})
-  const {
-    data: allExpenses,
-  } = useGetExpensesByUserQuery({ user_id: user?.user_id, active: true }, { refetchOnMountOrArgChange: true })
+
   const {
     data: expenses,
   } = useGetExpensesByUserQuery({ ...query, user_id: user?.user_id }, { refetchOnMountOrArgChange: true })
 
   const [deleteExpense] = useDeleteExpenseMutation()
 
-  const [mergingExpenses, setMerginExpenses] = useState(undefined)
+  const [mergingExpenses, setMerginExpenses] = useState<Expense[]|undefined>(undefined)
 
-  const [expesenToSplit, setExpenseToSplit] = useState(undefined)
+  const [expesenToSplit, setExpenseToSplit] = useState<Expense|undefined>(undefined)
 
   const gap = "10px"
 
@@ -44,10 +38,10 @@ function RouteComponent() {
       <div style={{ height: "100%", flexGrow: 8 }}>
         <CustomCard bodyStyle={{ height: "100%", overflow: "hidden" }} noPadding style={{ height: "95%", flexGrow: 10, alignContent: "space-between", display: "flex", flexDirection: "column", padding: "0px" }}>
           <div style={{ position: "absolute", top: 0, right: 0, width: "100%" }}>
-
-            <Button type='secondary' shape='round'>
-
-            </Button>
+{/* 
+            <Button shape='round'>
+    ADasdasdasdasdad
+            </Button> */}
           </div>
           <MainTable
             mergingExpenses={mergingExpenses}
@@ -56,7 +50,7 @@ function RouteComponent() {
             setMerginExpenses={setMerginExpenses}
             editable={true}
             setQuery={setQuery}
-            actions={(record) => [
+            actions={(record:Expense) => [
               {
                 name: "Split",
                 icon: faCodeFork,
@@ -67,7 +61,7 @@ function RouteComponent() {
                 icon: faTrash,
                 onClick: () => deleteExpense(record)
               }
-            ].filter(Boolean)}
+            ].filter(isTruthy)}
             selectable={true}
             maxHeight={"80vh"}
           />
@@ -82,8 +76,8 @@ function RouteComponent() {
           maxHeight={"0vh"}
           style={{ height: 0 }}
         />
-        <SplitExpense expenseToSplit={expesenToSplit} resetExpenseToSplit={() => setExpenseToSplit(undefined)} />
-        <AddNewExpense mergingExpenses={mergingExpenses} resetExpensesToMerge={() => setMerginExpenses(undefined)} />
+        {expesenToSplit && <SplitExpense key={expesenToSplit.expense_id} expenseToSplit={expesenToSplit} resetExpenseToSplit={() => setExpenseToSplit(undefined)} />}
+        {mergingExpenses && <AddNewExpense mergingExpenses={mergingExpenses} resetExpensesToMerge={() => setMerginExpenses(undefined)} />}
 
         <AddMultipleExpenses />
       </div>

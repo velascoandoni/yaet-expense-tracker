@@ -1,5 +1,5 @@
 {
-  "name": "gusessle",
+  "name": "yaet",
   "module": "server/index.ts",
   "type": "module",
   "scripts": {
@@ -7,20 +7,28 @@
     "dev": "bun --watch server/index.ts",
     "generate": "bun drizzle-kit generate",
     "migrate": "bun drizzle-kit migrate",
-    "frontend": "cd frontend && bunx --bun vite"
+    "frontend": "cd frontend && bunx --bun vite",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/bun": "latest",
     "@types/pg": "^8.11.11",
-    "drizzle-kit": "^0.30.5"
+    "drizzle-kit": "^0.30.5",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "typescript-eslint": "^8.74.0"
   },
   "peerDependencies": {
     "typescript": "^5.0.0"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.4.3",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
     "drizzle-orm": "^0.40.0",
     "drizzle-zod": "^0.7.1",
     "hono": "^4.7.4",
@@ -29,6 +37,6 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "stoker": "^1.4.2",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   }
 }

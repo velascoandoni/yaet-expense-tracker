@@ -1,11 +1,13 @@
 import { Typography } from "antd"
-
-export default function Balance( {
+type BalanceType={
+    amount:number|undefined
+}
+export default function Balance({
     amount,
-    size
-}){
+}:BalanceType){
     const {Text}=Typography
-    return <Text strong style={{color:amount>0?"green":"red",fontSize:"40px"}} >
+    if (!amount) amount=0
+    return <Text strong style={{color:amount==0?"gray":amount>0?"green":"red",fontSize:"40px"}} >
         {amount}€
     </Text>
 }

@@ -1,15 +1,15 @@
-import { Card, Typography } from "antd";
+import { Card } from "antd";
 import Title from "antd/es/typography/Title";
+import type { CSSProperties, PropsWithChildren, ReactNode } from "react";
+import '../../css/CustomCard.css';
 import { classNameMerger } from "../../utils/CSS_CONSTS";
-import { CSSProperties, PropsWithChildren } from "react";
-import '../../css/CustomCard.css'
 type CustomCardProps={
-    title: string,
-    style : CSSProperties,
-    bodyStyle : CSSProperties,
-    noPadding: Boolean,
-    className: string,
-    fontSize: string
+    title?: string|ReactNode,
+    style? : CSSProperties,
+    bodyStyle? : CSSProperties,
+    noPadding?: boolean,
+    className?: string,
+    fontSize?: string
 } & PropsWithChildren
 export default function CustomCard({
     title,

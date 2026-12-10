@@ -1,11 +1,11 @@
+import { readFileSync } from "fs";
 import { Hono } from "hono";
 import { serveStatic } from 'hono/bun';
 import { logger } from "hono/logger";
 import { notFound, onError } from "stoker/middlewares";
 import { expensesRouter } from './routes/expensesRouter';
-import { usersRouter } from "./routes/usersRouter";
 import { expenseTypesRouter } from "./routes/expenseTypesRouter";
-import { existsSync, readFileSync } from "fs";
+import { usersRouter } from "./routes/usersRouter";
 
 const app = new Hono()
 

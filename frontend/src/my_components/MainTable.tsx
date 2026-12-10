@@ -1,17 +1,39 @@
+import { SearchOutlined } from '@ant-design/icons';
 import { faCodeFork, faCodeMerge } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button, Input, Radio, Select, Table, Tag, Tooltip } from "antd";
-import { SearchOutlined } from '@ant-design/icons';
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, Input, Radio, Select, Table, type TableColumnType, Tag, Tooltip } from "antd";
+import { useMemo, useState, type CSSProperties, type Dispatch, type Key, type SetStateAction } from "react";
 import { useUpdateExpenseMutation } from "../redux/api/expensesApi";
 import { useGetExpenseTypesQuery } from "../redux/api/expenseTypesApi";
 import { isExpense } from "../utils/expenseUtils";
 import ExpandedRowRender from "./ExpandedRowRender";
 import TypeTag from "./TypeTag";
 
-import { useLayoutEffect } from "react";
-import { debounce } from "../utils/basicUtils";
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import dayjs from "dayjs";
+import type { Expense, QueryExpenses } from '../../../types/expenses';
+import { debounce, isTruthy } from "../utils/basicUtils";
+import type { KeysOfType } from '../utils/typeUtils';
+type Action = {
+  onClick: () => void,
+  name: string,
+  icon: IconDefinition
+}
+type Actions = (expense: Expense) => Action[]
+type MainTableProps = {
+  expenses: Expense[],
+  mergingExpenses?: Expense[],
+  setMerginExpenses?:  Dispatch<SetStateAction<Expense[] | undefined>>,
+  editable?: boolean,
+  reduced?: boolean,
+  selectable?: boolean,
+  maxHeight?: string,
+  style?: CSSProperties,
+  showBalance?: boolean,
+  hideHeader?: boolean,
+  actions?: Actions,
+  setQuery?: Dispatch<SetStateAction<QueryExpenses | undefined>>;
+}
 
 export function MainTable({
   expenses,
@@ -26,21 +48,21 @@ export function MainTable({
   hideHeader,
   actions,
   setQuery,
-}) {
-  let user = JSON.parse(localStorage.getItem("user"))
+}: MainTableProps) {
+  const user = JSON.parse(localStorage.getItem("user") || "")
 
   const {
     data: types
-  } = useGetExpenseTypesQuery({}, {})
+  } = useGetExpenseTypesQuery(undefined, {})
 
-  const [updateExpenseApi, r] = useUpdateExpenseMutation()
+  const [updateExpenseApi] = useUpdateExpenseMutation()
 
-  function updateExpense(expense) {
+  function updateExpense(expense:Expense) {
     updateExpenseApi({ ...expense, user_id: user?.user_id })
   }
 
 
-  const getColumnSearchProps = (dataIndex) => ({
+  const getColumnSearchProps:(dataIndex:KeysOfType<QueryExpenses,string>)=>TableColumnType<Expense> = (dataIndex) => ({
     filterDropdown: ({ setSelectedKeys, selectedKeys, confirm }) => (
       <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
         <Input
@@ -51,7 +73,7 @@ export function MainTable({
           }
           onPressEnter={() => {
             confirm();
-            setQuery((prev) => ({ ...prev, [dataIndex]: selectedKeys[0] || "" }));
+            if(setQuery) setQuery((prev) => ({ ...prev, [dataIndex]: selectedKeys[0] || "" }));
           }}
           style={{ marginBottom: 8, display: "block" }}
         />
@@ -60,7 +82,7 @@ export function MainTable({
           size="small"
           onClick={() => {
             confirm();
-            setQuery((prev) => ({ ...prev, [dataIndex]: selectedKeys[0] || "" }));
+            if(setQuery) setQuery((prev) => ({ ...prev, [dataIndex]: selectedKeys[0] || "" }));
           }}
           style={{ width: "100%" }}
         >
@@ -69,32 +91,29 @@ export function MainTable({
       </div>
     ),
 
-    filterIcon: (filtered) => (
+    filterIcon: (filtered:boolean) => (
       <SearchOutlined style={{ color: filtered ? "#1677ff" : undefined }} />
     ),
 
-    onFilterDropdownOpenChange(open) {
-      if (open) {
-        setTimeout(() => searchInput.current?.select(), 100);
-      }
-    },
   });
 
-  const getColumnSearchPropsRadio = (options = []) => ({
+  const getColumnSearchPropsRadio: (options:KeysOfType<QueryExpenses,boolean>[])=>TableColumnType<Expense> = (options=[]) => ({
     filterDropdown: ({ selectedKeys, setSelectedKeys, confirm }) => (
       <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
         <Radio.Group
           value={selectedKeys[0]}
           onChange={(e) => {
+            console.log("EEE")
             const value = e.target.value;
             setSelectedKeys([value]);
 
             // update ONLY the radio options
-            setQuery(prev => {
+            if(setQuery) setQuery(prev => {
               const updated = { ...prev };
 
               // reset all the radio options
               options.forEach(opt => {
+                //if(updated.hasOwnProperty(opt))
                 updated[opt] = opt === value;
               });
 
@@ -114,7 +133,7 @@ export function MainTable({
       </div>
     ),
 
-    filterIcon: filtered => (
+    filterIcon: (filtered:boolean) => (
       <SearchOutlined style={{ color: filtered ? "#1677ff" : undefined }} />
     ),
   });
@@ -126,7 +145,7 @@ export function MainTable({
       dataIndex: "expense_id",
       title: "ID",
       width: "1",
-      render: (expense_id, { raw, active, split_from, merged_to, was_merged, was_split }) => {
+      render: (expense_id:Expense["expense_id"], {split_from, merged_to, was_merged, was_split }:Expense) => {
         return <>
           {expense_id}
           {split_from && <Tooltip title={split_from}><FontAwesomeIcon icon={faCodeFork} /></Tooltip>}
@@ -153,7 +172,7 @@ export function MainTable({
       dataIndex: "amount",
       title: "Amount",
       width: "1",
-      render: (_, { amount, expense_id }) => expense_id < 0 ? <></> : <Tag color={amount > 0 ? "green" : "red"} key={amount}>
+      render: (v:Expense["amount"], { amount, expense_id }:Expense) => expense_id < 0 ? <></> : <Tag color={Number(amount) > 0 ? "green" : "red"} key={amount}>
         {amount}€
       </Tag>,
       ...getColumnSearchPropsRadio(["expense", "profit"])
@@ -164,7 +183,7 @@ export function MainTable({
       dataIndex: "date",
       title: "Date",
       width: "1",
-      render:(v)=>dayjs(v).format("MMM DD YY")
+      render: (v:Expense["date"]) => dayjs(v).format("MMM DD YY")
 
     },
     !reduced && showBalance && {
@@ -177,18 +196,18 @@ export function MainTable({
     !reduced && {
       key: "type_id",
       dataIndex: "type_id",
-      title: "TIpo",
+      title: "Tipo",
       width: "1",
-      render: (v, record) => {
+      render: (v:Expense["type_id"], record:Expense) => {
         if (!isExpense(record)) return <></>
-        let type = types?.find(t => t.type_id === v)
+        const type = types?.find(t => t.type_id === v)
 
-        if (!editable) return <TypeTag type={type} />
+        if (!editable && type) return <TypeTag type={type} />
         const options = types?.map(t => ({ label: <TypeTag type={t} />, key: t.type_id, value: t.type_id }))
         return <Select
           className="whiteInput"
           classNames={{
-            root:"whiteSelect",
+            root: "whiteSelect",
           }}
           style={{ width: "100%" }}
           value={v}
@@ -204,7 +223,7 @@ export function MainTable({
       dataIndex: "type_id",
       title: "A.",
       width: "40px",
-      render: (v, record) => {
+      render: (v:Expense["type_id"], record:Expense) => {
         return <div onClick={(e) => e.stopPropagation()}>{actions(record).map(action => {
           return <Tooltip title={action.name}>
             <FontAwesomeIcon icon={action.icon} onClick={(e) => { action.onClick(); e.stopPropagation() }} />
@@ -213,23 +232,25 @@ export function MainTable({
         </div>
       }
     }
-  ].filter(Boolean);
+  ].filter(isTruthy)
+
   const rowSelection = {
-    onChange: (selectedRowKeys, selectedRows) => {
-      setMerginExpenses(selectedRows)
+    onChange: (selectedRowKeys: Key[], selectedRows: Expense[]) => {
+      if (setMerginExpenses) setMerginExpenses(selectedRows)
     },
     selectedRowKeys: mergingExpenses?.map(e => e?.expense_id),
-    getCheckboxProps: (record) => ({
+    getCheckboxProps: (record: Expense) => ({
       disabled: !record.active, // Column configuration not to be checked
     }),
   };
-  function isSelected(record) {
+  function isSelected(record: Expense) {
+    if (!mergingExpenses) return false
     return mergingExpenses.find(expense => expense.expense_id == record?.expense_id)
   }
 
-  const [expandedRowKeys, setExpandedRowKeys] = useState([]);
+  const [expandedRowKeys, setExpandedRowKeys] = useState<number[]>([]);
 
-  const handleExpandToggle = (record) => {
+  const handleExpandToggle = (record: Expense) => {
     setExpandedRowKeys((prev) =>
       prev.includes(record.expense_id)
         ? prev.filter((k) => k !== record.expense_id)
@@ -239,11 +260,11 @@ export function MainTable({
 
 
   const [lastItemIndex, setLastItemIndex] = useState(100)
-  let slicedExpenses = [...expenses.slice(0, lastItemIndex)]
+  const slicedExpenses = [...expenses.slice(0, lastItemIndex)]
 
 
   const increaseLastItemIndex = useMemo(
-    () => debounce((ev) => {
+    () => debounce(() => {
       setLastItemIndex(lastItemIndex + 50)
 
     }, 250),
@@ -253,7 +274,7 @@ export function MainTable({
 
 
 
-  return <div className={`custom-table-container ${maxHeight ? "sticky-headers" : ""}`} style={{ maxHeight }}
+  return expenses && <div className={`custom-table-container ${maxHeight ? "sticky-headers" : ""}`} style={{ maxHeight }}
     onScroll={(e) => {
       const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
       if (scrollHeight - scrollTop <= clientHeight + 120) {
@@ -268,7 +289,7 @@ export function MainTable({
       className="no-scrollbar darkTable mini-table"
 
       columns={columns}
-      style={{ borderCollapse: "collapse", flexGrow: 1, ...style || {},background:"transparent"}}
+      style={{ borderCollapse: "collapse", flexGrow: 1, ...style || {}, background: "transparent" }}
       pagination={false}
       rowHoverable
       showHeader={!hideHeader}
@@ -278,13 +299,13 @@ export function MainTable({
         showExpandColumn: true,
         rowExpandable: (expense) => !expense.raw,
         expandedRowKeys,
-        onExpand: (expanded, record) => handleExpandToggle(record),
+        onExpand: (expanded, record: Expense) => handleExpandToggle(record),
       }}
       rowClassName={(v) => `${v.expense_id < 0 ? "missing" : ""} ${!v.active ? "disabled-row" : ""}`}
       rowSelection={selectable ? rowSelection : undefined}
       onRow={(record) => ({
         onClick: () => {
-          if (selectable && rowSelection?.onChange && !rowSelection?.getCheckboxProps(record).disabled) {
+          if (selectable && rowSelection?.onChange && !rowSelection?.getCheckboxProps(record).disabled && mergingExpenses) {
             rowSelection.onChange([], isSelected(record) ? mergingExpenses.filter(e => e.expense_id != record?.expense_id) : [...mergingExpenses, record]);
           }
         },
