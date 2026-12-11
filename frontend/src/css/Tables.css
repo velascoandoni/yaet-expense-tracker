@@ -8,6 +8,9 @@
     z-index: 9;
 }
 
+.ant-table-thead > tr > th {
+    border-right: none !important;
+  }
 
 ::-webkit-scrollbar {
     width: 8px;
@@ -26,8 +29,11 @@
     background: rgba(0, 0, 0, 0.3);
 }
 
-
-
+/* Hide separator before the action column */
+.ant-table-wrapper.hide-action-separator
+  .ant-table-thead > tr > th:nth-last-child(2)::before {
+  display: none;
+}
 /* Base table container */
 .darkTable .ant-table,
 .darkTable .ant-table-container {

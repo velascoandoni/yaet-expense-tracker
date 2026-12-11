@@ -34,8 +34,19 @@ export const expenseTypesApi = createApi({
       invalidatesTags: ['ExpenseType'],
 
     }),
+    deleteExpenseType:build.mutation<ExpenseType,ExpenseType["type_id"]>({
+      query:(type_id) => ({
+        url:type_id.toString(),
+        method:"DELETE",
+      })
+    })
   }),
 });
 
 // Export hooks for usage in components
-export const { useGetExpenseTypesQuery, useCreateExpenseTypeMutation,useUpdateExpenseTypeMutation } = expenseTypesApi;
+export const { 
+  useGetExpenseTypesQuery, 
+  useCreateExpenseTypeMutation,
+  useUpdateExpenseTypeMutation,
+  useDeleteExpenseTypeMutation
+} = expenseTypesApi;

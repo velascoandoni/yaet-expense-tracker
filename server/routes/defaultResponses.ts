@@ -5,19 +5,19 @@ import type { IllegalArgumentsError } from "../dataLayer/models/Errors/IllegalAr
 import type { IllegalOperationError } from "../dataLayer/models/Errors/IllegalOperationError";
 export type ContextType=Context<BlankEnv>
 export function notImplemented(c:ContextType){
-    return c.text("501 Not Implemented",501)
+    return c.json({message:"Not Implemented"},501)
 }
 export function internalServerError(c:ContextType){
-    return c.text("500 Internal Server Error",500)
+    return c.json({message:"Internal Server Error"},500)
 }
 export function badRequest(c:ContextType,e:IllegalArgumentsError){
-    return c.text(`400 Bad request: ${e.argument}`,400);
+    return c.json({message:`Bad request: ${e.argument}`},400);
 }
 
 export function conflict(c:ContextType,e:IllegalOperationError){
-    return c.text(`409 Conflict: ${e.message}`,400);
+    return c.json({message:`Conflict: ${e.message}`},400);
 }
 
 export function forbidden(c:ContextType,e:ForbiddenOperationError){
-    return c.text(`403 Forbidden: ${e.argument}`,403);
+    return c.json({message:`Forbidden: ${e.argument}`},403);
 }
